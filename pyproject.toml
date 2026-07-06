@@ -7,7 +7,9 @@ authors = [
     { name = "James Hoctor", email = "JEHoctor@protonmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "numpy>=2.5.1",
+]
 
 [build-system]
 requires = ["uv_build>=0.11.26,<0.12.0"]
