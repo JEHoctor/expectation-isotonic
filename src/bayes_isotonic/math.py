@@ -69,6 +69,27 @@ def _make_unique_shape_parameters(
     return alpha_out, beta_out
 
 
+def _precondition(y: np.ndarray, increasing: bool) -> np.ndarray:
+    """Convert flat runs to increasing runs to separate the parameters off the constraints."""
+    n_samples = len(y)
+    y_out = y.copy()
+    old_y = y[0]
+    current_y = y[0]
+    block_start_i = 0
+    eps = np.finfo(y.dtype).resolution
+    orientation = 1.0 if increasing else -1.0
+    for j in range(n_samples):
+        if orientation * (y[j] - current_y) >= 3 * eps:
+            new_y = y[j]
+            y_out[block_start_i:j] += np.linspace((old_y - current_y) / 3, (new_y - current_y) / 3, j - block_start_i)
+            old_y = current_y
+            current_y = new_y
+            block_start_i = j
+    new_y = y[-1]
+    y_out[block_start_i:] += np.linspace((old_y - current_y) / 3, (new_y - current_y) / 3, n_samples - block_start_i)
+    return y_out
+
+
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
     _parameter_constraints: dict = {
         "increasing": ["boolean", StrOptions({"auto"})],
