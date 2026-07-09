@@ -13,17 +13,63 @@ from sklearn.utils.validation import check_is_fitted
 __all__ = ["ExpectationIsotonicRegression"]
 
 
-def _make_unique_for_expectation(X: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Prepare the X, y data for expectation isotonic regression be combining duplicate X values.
+def _make_unique_for_expectation(
+    X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Prepare the X, y data for expectation isotonic regression by combining duplicate X values.
+
+    This is similar to sklearn._isotonic._make_unique, which preprocesses X and y for regular isotonic regression. The
+    present function, however, does not simply return the average of y at each X value (as is done in _make_unique).
+    Instead, we return the shape parameters, alpha and beta, of a beta distribution at each location. These shape
+    parameters describe the truncated beta distribution that gives the posterior of y at each location, conditioned on
+    the adjacent y values. The adjacent y values are the truncation parameters of this distribution. This is the
+    conditional distribution that is needed for Gibbs sampling the posterior.
+
+    Each y, sample_weight pair contributes to the shape parameters at the corresponding X value. The shape parameters
+    are each initialized to one, and incremented by y*sample_weight, (1-y)*sample_weight. Therefore, for each X, you can
+    specify any positive increment to the shape parameters by calculating a suitable y and sample_weight.
+
+    Like _make_unique, this function assumes that X is ordered, so that duplicates are contiguous.
 
     Args:
         X (np.ndarray): Independent variable.
         y (np.ndarray): Dependent variable.
+        sample_weight (np.ndarray): Sample weights.
 
     Returns:
-        tuple[np.ndarray, np.ndarray]: The success counts, p, and failure counts, q, at each X value.
+        tuple[np.ndarray, np.ndarray, np.ndarray]: The unique X values, the alpha parameters, and the beta parameters.
     """
-    raise NotImplementedError
+    unique_values = len(np.unique(X))
+    n_samples = len(X)
+    dtype = X.dtype
+
+    alpha_out = np.empty(unique_values, dtype=dtype)
+    beta_out = np.empty_like(alpha_out)
+    x_out = np.empty_like(alpha_out)
+
+    current_x = X[0]
+    current_alpha = 1.0
+    current_beta = 1.0
+    i = 0
+    eps = np.finfo(dtype).resolution
+    for j in range(n_samples):
+        x = X[j]
+        if x - current_x >= eps:
+            x_out[i] = current_x
+            alpha_out[i] = current_alpha
+            beta_out[i] = current_beta
+            i += 1
+            current_x = x
+            current_alpha = 1.0 + y[j] * sample_weight[j]
+            current_beta = 1.0 + (1 - y[j]) * sample_weight[j]
+        else:
+            current_alpha += y[j] * sample_weight[j]
+            current_beta += (1.0 - y[j]) * sample_weight[j]
+
+    x_out[i] = current_x
+    alpha_out[i] = current_alpha
+    beta_out[i] = current_beta
+    return x_out, alpha_out, beta_out
 
 
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
