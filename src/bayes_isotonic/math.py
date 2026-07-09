@@ -13,9 +13,9 @@ from sklearn.utils.validation import _check_sample_weight, check_is_fitted
 __all__ = ["ExpectationIsotonicRegression"]
 
 
-def _make_unique_for_expectation(
+def _make_unique_shape_parameters(
     X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Prepare the X, y data for expectation isotonic regression by combining duplicate X values.
 
     This is similar to sklearn._isotonic._make_unique, which preprocesses X and y for regular isotonic regression. The
@@ -25,7 +25,7 @@ def _make_unique_for_expectation(
     the adjacent y values. The adjacent y values are the truncation parameters of this distribution. This is the
     conditional distribution that is needed for Gibbs sampling the posterior.
 
-    Each y, sample_weight pair contributes to the shape parameters at the corresponding X value. The shape parameters
+    Each (y, sample_weight) pair contributes to the shape parameters at the corresponding X value. The shape parameters
     are each initialized to one, and incremented by y*sample_weight, (1-y)*sample_weight. Therefore, for each X, you can
     specify any positive increment to the shape parameters by calculating a suitable y and sample_weight.
 
@@ -37,7 +37,7 @@ def _make_unique_for_expectation(
         sample_weight (np.ndarray): Sample weights.
 
     Returns:
-        tuple[np.ndarray, np.ndarray, np.ndarray]: The unique X values, the alpha parameters, and the beta parameters.
+        tuple[np.ndarray, np.ndarray]: The alpha parameters and the beta parameters.
     """
     unique_values = len(np.unique(X))
     n_samples = len(X)
@@ -45,7 +45,6 @@ def _make_unique_for_expectation(
 
     alpha_out = np.empty(unique_values, dtype=dtype)
     beta_out = np.empty_like(alpha_out)
-    x_out = np.empty_like(alpha_out)
 
     current_x = X[0]
     current_alpha = 1.0
@@ -55,7 +54,6 @@ def _make_unique_for_expectation(
     for j in range(n_samples):
         x = X[j]
         if x - current_x >= eps:
-            x_out[i] = current_x
             alpha_out[i] = current_alpha
             beta_out[i] = current_beta
             i += 1
@@ -66,10 +64,9 @@ def _make_unique_for_expectation(
             current_alpha += y[j] * sample_weight[j]
             current_beta += (1.0 - y[j]) * sample_weight[j]
 
-    x_out[i] = current_x
     alpha_out[i] = current_alpha
     beta_out[i] = current_beta
-    return x_out, alpha_out, beta_out
+    return alpha_out, beta_out
 
 
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
@@ -121,7 +118,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         order = np.lexsort((y, X))
         X, y, sample_weight = X[order], y[order], sample_weight[order]
         unique_X, unique_y, unique_sample_weight = _make_unique(X, y, sample_weight)
-        unique4e_X, unique4e_y, unique4e_sample_weight = _make_unique_for_expectation(X, y, sample_weight)
+        unique_alpha, unique_beta = _make_unique_shape_parameters(X, y, sample_weight)
 
         # Use conservative Laplace smoothing to set absolute minimum and maximum.
         y_min = 1 / (y.shape[0] + 1)
