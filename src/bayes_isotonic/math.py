@@ -2,11 +2,11 @@ from typing import Literal, Self, cast
 
 import numpy as np
 from numpy.random import RandomState
-from scipy import interpolate, stats
-from scipy.special import beta, betainc, betaincinv
+from scipy import interpolate
+from scipy.special import betainc, betaincinv
 from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin, _fit_context
 from sklearn.isotonic import _make_unique, check_increasing, isotonic_regression
-from sklearn.utils import check_array, check_consistent_length
+from sklearn.utils import check_array, check_consistent_length, check_random_state
 from sklearn.utils._param_validation import StrOptions
 from sklearn.utils.validation import _check_sample_weight, check_is_fitted
 
@@ -90,6 +90,24 @@ def _precondition(y: np.ndarray, increasing: bool) -> np.ndarray:
     return y_out
 
 
+def _sample_truncated_beta(
+    alpha: np.ndarray, beta: np.ndarray, low: np.ndarray, high: np.ndarray, rng: RandomState
+) -> np.ndarray:
+    q_low = betainc(alpha, beta, low)
+    q_high = betainc(alpha, beta, high)
+    return betaincinv(alpha, beta, q_low + rng.uniform(0, 1) * (q_high - q_low))
+
+
+def _gibbs(
+    y: np.ndarray, alpha: np.ndarray, beta: np.ndarray, increasing: bool, rng: RandomState, rounds: int = 1_000
+) -> np.ndarray:
+    y = y.copy()
+    total = np.zeros_like(y)
+    for _ in range(rounds):
+        # TODO: block Gibbs sampling
+    return total / rounds
+
+
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
     _parameter_constraints: dict = {
         "increasing": ["boolean", StrOptions({"auto"})],
@@ -121,7 +139,9 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         else:
             self.f_ = interpolate.interp1d(X, y, kind="linear", bounds_error=bounds_error)
 
-    def _build_y(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def _build_y(
+        self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None, rng: RandomState
+    ) -> tuple[np.ndarray, np.ndarray]:
         self._check_input_data_shape(X)
         X = X.reshape(-1)  # use 1d view
 
@@ -132,14 +152,14 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         # If sample_weights is passed, removed zero-weight values and clean
         # order
-        sample_weight = _check_sample_weight(sample_weight, X, dtype=X.dtype)
-        mask = sample_weight > 0
-        X, y, sample_weight = X[mask], y[mask], sample_weight[mask]
+        sample_weight_ = _check_sample_weight(sample_weight, X, dtype=X.dtype)
+        mask = sample_weight_ > 0
+        X, y, sample_weight_ = X[mask], y[mask], sample_weight_[mask]
 
         order = np.lexsort((y, X))
-        X, y, sample_weight = X[order], y[order], sample_weight[order]
-        unique_X, unique_y, unique_sample_weight = _make_unique(X, y, sample_weight)
-        unique_alpha, unique_beta = _make_unique_shape_parameters(X, y, sample_weight)
+        X, y, sample_weight_ = X[order], y[order], sample_weight_[order]
+        unique_X, unique_y, unique_sample_weight = _make_unique(X, y, sample_weight_)
+        unique_alpha, unique_beta = _make_unique_shape_parameters(X, y, sample_weight_)
 
         # Use conservative Laplace smoothing to set absolute minimum and maximum.
         y_min = 1 / (y.shape[0] + 1)
@@ -157,15 +177,12 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             ),
         )
 
-        prior_mean = np.linspace(y_min, y_max, len(X))
-
-        # TODO: Gibbs sampling!!
+        y = _precondition(y, self.increasing_)
+        y = _gibbs(y, unique_alpha, unique_beta, self.increasing_, rng)
 
         self.X_min_, self.X_max_ = np.min(X), np.max(X)
 
-        keep_data = np.ones((len(y),), dtype=bool)
-        keep_data[1:-1] = np.logical_or(np.not_equal(y[1:-1], y[:-2]), np.not_equal(y[1:-1], y[2:]))
-        return X[keep_data], y[keep_data]
+        return X, y
 
     @_fit_context(prefer_skip_nested_validation=True)
     def fit(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None) -> Self:
@@ -184,8 +201,9 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         X = check_array(X, input_name="X", dtype=[np.float64, np.float32], **check_params)
         y = check_array(y, input_name="y", dtype=X.dtype, **check_params)
         check_consistent_length(X, y, sample_weight)
+        rng = check_random_state(self.random_state)
 
-        X, y = self._build_y(X, y, sample_weight)
+        X, y = self._build_y(X, y, sample_weight, rng)
 
         self.X_thresholds_, self.y_thresholds_ = X, y
 

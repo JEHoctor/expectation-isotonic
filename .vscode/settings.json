@@ -3,6 +3,7 @@
     "files.insertFinalNewline": true,
     "cSpell.words": [
         "betainc",
+        "betaincinv",
         "finfo",
         "interp",
         "lexsort"
