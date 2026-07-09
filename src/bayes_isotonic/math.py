@@ -103,7 +103,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         else:
             self.f_ = interpolate.interp1d(X, y, kind="linear", bounds_error=bounds_error)
 
-    def _build_y(self, X, y) -> tuple[np.ndarray, np.ndarray]:
+    def _build_y(self, X: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         self._check_input_data_shape(X)
         X = X.reshape(-1)  # use 1d view
 
