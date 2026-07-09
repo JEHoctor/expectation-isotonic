@@ -95,7 +95,7 @@ def _sample_truncated_beta(
 ) -> np.ndarray:
     q_low = betainc(alpha, beta, low)
     q_high = betainc(alpha, beta, high)
-    return betaincinv(alpha, beta, q_low + rng.uniform(0, 1) * (q_high - q_low))
+    return betaincinv(alpha, beta, rng.uniform(q_low, q_high))
 
 
 def _gibbs(
