@@ -1,4 +1,4 @@
-from typing import Literal, Self
+from typing import Literal, Self, cast
 
 import numpy as np
 from numpy.random import RandomState
@@ -8,7 +8,7 @@ from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin, _fit_c
 from sklearn.isotonic import _make_unique, check_increasing, isotonic_regression
 from sklearn.utils import check_array, check_consistent_length
 from sklearn.utils._param_validation import StrOptions
-from sklearn.utils.validation import check_is_fitted
+from sklearn.utils.validation import _check_sample_weight, check_is_fitted
 
 __all__ = ["ExpectationIsotonicRegression"]
 
@@ -103,7 +103,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         else:
             self.f_ = interpolate.interp1d(X, y, kind="linear", bounds_error=bounds_error)
 
-    def _build_y(self, X: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def _build_y(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         self._check_input_data_shape(X)
         X = X.reshape(-1)  # use 1d view
 
@@ -112,20 +112,36 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         else:
             self.increasing_ = self.increasing
 
-        order = np.lexsort((y, X))
-        X, y = X[order], y[order]
+        # If sample_weights is passed, removed zero-weight values and clean
+        # order
+        sample_weight = _check_sample_weight(sample_weight, X, dtype=X.dtype)
+        mask = sample_weight > 0
+        X, y, sample_weight = X[mask], y[mask], sample_weight[mask]
 
-        sample_weight = np.ones_like(y)
-        unique_X, unique_y, sample_weight = _make_unique(X, y, sample_weight)
+        order = np.lexsort((y, X))
+        X, y, sample_weight = X[order], y[order], sample_weight[order]
+        unique_X, unique_y, unique_sample_weight = _make_unique(X, y, sample_weight)
+        unique4e_X, unique4e_y, unique4e_sample_weight = _make_unique_for_expectation(X, y, sample_weight)
+
+        # Use conservative Laplace smoothing to set absolute minimum and maximum.
+        y_min = 1 / (y.shape[0] + 1)
+        y_max = 1 - y_min
 
         X = unique_X
-        y = isotonic_regression(
-            unique_y,
-            sample_weight=None,
-            y_min=0.0,
-            y_max=1.0,
-            increasing=self.increasing_,
+        y = cast(
+            "np.ndarray",  # isotonic_regression can return a few different types, but it will match its input.
+            isotonic_regression(
+                unique_y,
+                sample_weight=unique_sample_weight,
+                y_min=y_min,
+                y_max=y_max,
+                increasing=self.increasing_,
+            ),
         )
+
+        prior_mean = np.linspace(y_min, y_max, len(X))
+
+        # TODO: Gibbs sampling!!
 
         self.X_min_, self.X_max_ = np.min(X), np.max(X)
 
@@ -134,27 +150,24 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         return X[keep_data], y[keep_data]
 
     @_fit_context(prefer_skip_nested_validation=True)
-    def fit(self, X: np.ndarray, y: np.ndarray, sample_weight: None = None) -> Self:
+    def fit(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None) -> Self:
         """Fit the model using X, y as training data.
 
         Args:
             X (np.ndarray): Training data.
             y (np.ndarray): Training target.
-            sample_weight (None, optional): Not supported yet, so must be None. Defaults to None.
+            sample_weight (np.ndarray | None, optional): Weights. If set to None, all weights are set to 1. Defaults
+                to None.
 
         Returns:
             Self: Fitted model.
         """
-        if sample_weight is not None:
-            raise NotImplementedError("sample_weight is not supported yet")
-        del sample_weight
-
         check_params = dict(accept_sparse=False, ensure_2d=False)
         X = check_array(X, input_name="X", dtype=[np.float64, np.float32], **check_params)
         y = check_array(y, input_name="y", dtype=X.dtype, **check_params)
-        check_consistent_length(X, y)
+        check_consistent_length(X, y, sample_weight)
 
-        X, y = self._build_y(X, y)
+        X, y = self._build_y(X, y, sample_weight)
 
         self.X_thresholds_, self.y_thresholds_ = X, y
 
