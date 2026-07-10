@@ -109,13 +109,13 @@ def _gibbs(
     total = np.zeros_like(y)
     for _ in range(rounds):
         # block one
-        low = u[0:-1:2]
+        low = u[0:-2:2]
         high = u[2::2]
         if not increasing:
             low, high = high, low
         u[1:-1:2] = _sample_truncated_beta(alpha[0::2], beta[0::2], low, high, rng)
         # block two
-        low = u[1:-1:2]
+        low = u[1:-2:2]
         high = u[3::2]
         if not increasing:
             low, high = high, low
