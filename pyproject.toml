@@ -1,7 +1,7 @@
 [project]
-name = "bayes-isotonic"
+name = "expectation-isotonic"
 version = "0.1.0"
-description = "Add your description here"
+description = "Data efficient post-hoc calibration"
 readme = "README.md"
 authors = [
     { name = "James Hoctor", email = "JEHoctor@protonmail.com" }
