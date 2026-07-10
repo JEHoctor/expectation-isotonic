@@ -1,3 +1,4 @@
+from numbers import Integral
 from typing import Literal, Self, cast
 
 import numpy as np
@@ -7,7 +8,7 @@ from scipy.special import betainc, betaincinv
 from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin, _fit_context
 from sklearn.isotonic import _make_unique, check_increasing, isotonic_regression
 from sklearn.utils import check_array, check_consistent_length, check_random_state
-from sklearn.utils._param_validation import StrOptions
+from sklearn.utils._param_validation import Interval, RealNotInt, StrOptions
 from sklearn.utils.validation import _check_sample_weight, check_is_fitted
 
 __all__ = ["ExpectationIsotonicRegression"]
@@ -69,8 +70,22 @@ def _make_unique_shape_parameters(
     return alpha_out, beta_out
 
 
-def _precondition(y: np.ndarray, increasing: bool) -> np.ndarray:
-    """Convert flat runs to increasing runs to separate the parameters off the constraints."""
+def _precondition(y: np.ndarray, increasing: bool, strength: float) -> np.ndarray:
+    """Convert flat runs to increasing runs to separate the parameters off the constraints.
+
+    The strength of the preconditioning is the fraction of each jump in the input that is removed. A value of 2/3
+    means that 1/3 of each jump is goes into the slope of the pool on the left, 1/3 into the pool on the right, and
+    1/3 remains.
+
+    Args:
+        y (np.ndarray): Dependent variable.
+        increasing (bool): Whether the relationship is increasing or decreasing.
+        strength (float): The strength of the preconditioning. Must be between 0 and 1.
+
+    Returns:
+        np.ndarray: The preconditioned y.
+    """
+    half_strength = 0.5 * strength
     n_samples = len(y)
     y_out = y.copy()
     old_y = y[0]
@@ -79,9 +94,11 @@ def _precondition(y: np.ndarray, increasing: bool) -> np.ndarray:
     eps = np.finfo(y.dtype).resolution
     orientation = 1.0 if increasing else -1.0
     for j in range(n_samples):
-        if orientation * (y[j] - current_y) >= 3 * eps:
+        if orientation * (y[j] - current_y) >= eps:
             new_y = y[j]
-            y_out[block_start_i:j] += np.linspace((old_y - current_y) / 3, (new_y - current_y) / 3, j - block_start_i)
+            y_out[block_start_i:j] += np.linspace(
+                (old_y - current_y) * half_strength, (new_y - current_y) * half_strength, j - block_start_i
+            )
             old_y = current_y
             current_y = new_y
             block_start_i = j
@@ -99,7 +116,7 @@ def _sample_truncated_beta(
 
 
 def _gibbs(
-    y: np.ndarray, alpha: np.ndarray, beta: np.ndarray, increasing: bool, rng: RandomState, rounds: int = 1_000
+    y: np.ndarray, alpha: np.ndarray, beta: np.ndarray, increasing: bool, rounds: int, rng: RandomState
 ) -> np.ndarray:
     u = np.empty(len(y) + 2, dtype=y.dtype)
     u[0] = 0.0
@@ -127,6 +144,8 @@ def _gibbs(
 
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
     _parameter_constraints: dict = {
+        "preconditioning_strength": [Interval(RealNotInt, 0.0, 1.0, closed="both")],
+        "gibbs_rounds": [Interval(Integral, 0, None, closed="left")],
         "increasing": ["boolean", StrOptions({"auto"})],
         "out_of_bounds": [StrOptions({"nan", "clip", "raise"})],
         "random_state": ["random_state"],
@@ -134,10 +153,14 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
     def __init__(
         self,
+        preconditioning_strength: float = 2 / 3,
+        gibbs_rounds: int = 1_000,
         increasing: bool | Literal["auto"] = "auto",
         out_of_bounds: Literal["nan", "clip", "raise"] = "nan",
         random_state: int | RandomState | None = None,
     ) -> None:
+        self.preconditioning_strength = preconditioning_strength
+        self.gibbs_rounds = gibbs_rounds
         self.increasing = increasing
         self.out_of_bounds = out_of_bounds
         self.random_state = random_state
@@ -194,8 +217,8 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             ),
         )
 
-        y = _precondition(y, self.increasing_)
-        y = _gibbs(y, unique_alpha, unique_beta, self.increasing_, rng)
+        y = _precondition(y, self.increasing_, self.preconditioning_strength)
+        y = _gibbs(y, unique_alpha, unique_beta, self.increasing_, self.gibbs_rounds, rng)
 
         self.X_min_, self.X_max_ = np.min(X), np.max(X)
 
