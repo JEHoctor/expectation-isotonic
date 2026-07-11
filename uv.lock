@@ -181,6 +181,11 @@ dependencies = [
     { name = "scipy" },
 ]
 
+[package.optional-dependencies]
+diagnostics = [
+    { name = "arviz-base" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "arviz", extra = ["bokeh", "h5netcdf", "matplotlib", "plotly"] },
@@ -194,10 +199,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "arviz-base", marker = "extra == 'diagnostics'", specifier = ">=1.2.0" },
     { name = "numpy", specifier = ">=2.5.1" },
     { name = "scikit-learn", specifier = ">=1.9.0" },
     { name = "scipy", specifier = ">=1.18.0" },
 ]
+provides-extras = ["diagnostics"]
 
 [package.metadata.requires-dev]
 dev = [

@@ -1,5 +1,5 @@
 from numbers import Integral
-from typing import Literal, Self, cast
+from typing import Literal, Self, cast, overload
 
 import numpy as np
 from numpy.random import RandomState
@@ -115,37 +115,96 @@ def _sample_truncated_beta(
     return betaincinv(alpha, beta, rng.uniform(q_low, q_high))
 
 
+@overload
 def _gibbs(
-    y: np.ndarray, alpha: np.ndarray, beta: np.ndarray, increasing: bool, rounds: int, rng: RandomState
-) -> np.ndarray:
-    u = np.empty(len(y) + 2, dtype=y.dtype)
-    u[0] = 0.0
-    u[1:-1] = y
-    u[-1] = 1.0
+    y: np.ndarray,
+    alpha: np.ndarray,
+    beta: np.ndarray,
+    increasing: bool,
+    rounds: int,
+    n_chains: int,
+    rng: RandomState,
+    *,
+    keep_draws: Literal[True],
+) -> tuple[np.ndarray, np.ndarray]: ...
+
+
+@overload
+def _gibbs(
+    y: np.ndarray,
+    alpha: np.ndarray,
+    beta: np.ndarray,
+    increasing: bool,
+    rounds: int,
+    n_chains: int,
+    rng: RandomState,
+    *,
+    keep_draws: Literal[False],
+) -> tuple[np.ndarray, None]: ...
+
+
+def _gibbs(
+    y: np.ndarray,
+    alpha: np.ndarray,
+    beta: np.ndarray,
+    increasing: bool,
+    rounds: int,
+    n_chains: int,
+    rng: RandomState,
+    *,
+    keep_draws: bool,
+) -> tuple[np.ndarray, np.ndarray | None]:
+    draws = np.empty((n_chains, rounds, len(y)), dtype=y.dtype) if keep_draws else None
 
     total = np.zeros_like(y)
-    for _ in range(rounds):
-        # block one
-        low = u[0:-2:2]
-        high = u[2::2]
-        if not increasing:
-            low, high = high, low
-        u[1:-1:2] = _sample_truncated_beta(alpha[0::2], beta[0::2], low, high, rng)
-        # block two
-        low = u[1:-2:2]
-        high = u[3::2]
-        if not increasing:
-            low, high = high, low
-        u[2:-1:2] = _sample_truncated_beta(alpha[1::2], beta[1::2], low, high, rng)
-        # accumulate
-        total += u[1:-1]
-    return total / rounds
+    for chain in range(n_chains):
+        u = np.empty(len(y) + 2, dtype=y.dtype)
+        u[0] = 0.0
+        u[1:-1] = y
+        u[-1] = 1.0
+
+        for round_ in range(rounds):
+            # block one
+            low = u[0:-2:2]
+            high = u[2::2]
+            if not increasing:
+                low, high = high, low
+            u[1:-1:2] = _sample_truncated_beta(alpha[0::2], beta[0::2], low, high, rng)
+            # block two
+            low = u[1:-2:2]
+            high = u[3::2]
+            if not increasing:
+                low, high = high, low
+            u[2:-1:2] = _sample_truncated_beta(alpha[1::2], beta[1::2], low, high, rng)
+            # accumulate
+            total += u[1:-1]
+            if draws is not None:
+                draws[chain, round_] = u[1:-1]
+    return total / (rounds * n_chains), draws
+
+
+def _draws_to_datatree(draws: np.ndarray, X: np.ndarray):
+    try:
+        from arviz_base import from_dict
+    except ImportError as e:
+        msg = (
+            "diagnostics='arviz' requires the optional arviz-base dependency. Install it with "
+            "`pip install expectation-isotonic[diagnostics]`."
+        )
+        raise ImportError(msg) from e
+    return from_dict(
+        {"posterior": {"y_thresholds": draws}},
+        dims={"y_thresholds": ["y_point"]},
+        coords={"y_point": X},
+    )
 
 
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
     _parameter_constraints: dict = {
         "preconditioning_strength": [Interval(RealNotInt, 0.0, 1.0, closed="both")],
         "gibbs_rounds": [Interval(Integral, 0, None, closed="left")],
+        "n_chains": [Interval(Integral, 1, None, closed="left"), StrOptions({"auto"})],
+        "diagnostics": [StrOptions({"none", "array", "arviz"})],
         "increasing": ["boolean", StrOptions({"auto"})],
         "out_of_bounds": [StrOptions({"nan", "clip", "raise"})],
         "random_state": ["random_state"],
@@ -155,12 +214,16 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self,
         preconditioning_strength: float = 2 / 3,
         gibbs_rounds: int = 1_000,
+        n_chains: int | Literal["auto"] = "auto",
+        diagnostics: Literal["none", "array", "arviz"] = "none",
         increasing: bool | Literal["auto"] = "auto",
         out_of_bounds: Literal["nan", "clip", "raise"] = "nan",
         random_state: int | RandomState | None = None,
     ) -> None:
         self.preconditioning_strength = preconditioning_strength
         self.gibbs_rounds = gibbs_rounds
+        self.n_chains = n_chains
+        self.diagnostics = diagnostics
         self.increasing = increasing
         self.out_of_bounds = out_of_bounds
         self.random_state = random_state
@@ -217,8 +280,22 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             ),
         )
 
+        if self.n_chains == "auto":
+            n_chains = 1 if self.diagnostics == "none" else 5
+        else:
+            n_chains = self.n_chains
+
         y = _precondition(y, self.increasing_, self.preconditioning_strength)
-        y = _gibbs(y, unique_alpha, unique_beta, self.increasing_, self.gibbs_rounds, rng)
+        gibbs_args = (y, unique_alpha, unique_beta, self.increasing_, self.gibbs_rounds, n_chains, rng)
+        if self.diagnostics == "none":
+            y, _ = _gibbs(*gibbs_args, keep_draws=False)
+            self.diagnostics_ = None
+        elif self.diagnostics == "array":
+            y, draws = _gibbs(*gibbs_args, keep_draws=True)
+            self.diagnostics_ = draws
+        else:
+            y, draws = _gibbs(*gibbs_args, keep_draws=True)
+            self.diagnostics_ = _draws_to_datatree(draws, X)
 
         self.X_min_, self.X_max_ = np.min(X), np.max(X)
 
