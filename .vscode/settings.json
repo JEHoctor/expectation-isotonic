@@ -7,8 +7,15 @@
         "betaincinv",
         "bokeh",
         "finfo",
+        "huggingface",
+        "imagenet",
         "interp",
         "lexsort",
-        "plotly"
+        "multiclass",
+        "plotly",
+        "probas",
+        "probkit",
+        "tabarena",
+        "tabrepo"
     ]
 }
