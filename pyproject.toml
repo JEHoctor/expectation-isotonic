@@ -18,7 +18,10 @@ dev = [
     "arviz[bokeh,h5netcdf,matplotlib,plotly]>=1.2.0",
     "matplotlib>=3.11.0",
     "microsoft-python-type-stubs",
+    "pytest>=9.1.1",
+    "ruff>=0.15.21",
     "scipy-stubs>=1.18.0.0",
+    "ty>=0.0.58",
 ]
 
 [build-system]
