@@ -5,32 +5,77 @@ import numpy as np
 from numpy.random import RandomState
 from scipy import interpolate
 from scipy.special import betainc, betaincinv
-from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin, _fit_context
-from sklearn.isotonic import _make_unique, check_increasing, isotonic_regression
+
+# _fit_context is private API, but it is the idiom sklearn's own estimators (and its developer docs) use to wire
+# parameter validation into `fit`. It is missing from the community type stubs we depend on.
+from sklearn.base import (  # type: ignore[attr-defined]
+    BaseEstimator,
+    RegressorMixin,
+    TransformerMixin,
+    _fit_context,  # ty: ignore[unresolved-import]
+)
+from sklearn.isotonic import check_increasing, isotonic_regression
 from sklearn.utils import check_array, check_consistent_length, check_random_state
-from sklearn.utils._param_validation import Interval, RealNotInt, StrOptions
-from sklearn.utils.validation import _check_sample_weight, check_is_fitted
+
+# RealNotInt lives in the same private module as Interval/StrOptions and is used the same way throughout sklearn's
+# own estimators, but the community type stubs we depend on only declare Interval and StrOptions.
+from sklearn.utils._param_validation import (  # type: ignore[attr-defined]
+    Interval,
+    RealNotInt,  # ty: ignore[unresolved-import]
+    StrOptions,
+)
+from sklearn.utils.validation import check_is_fitted
 
 __all__ = ["ExpectationIsotonicRegression"]
 
 
-def _make_unique_shape_parameters(
+def _check_sample_weight(sample_weight: np.ndarray | float | None, X: np.ndarray, dtype: np.dtype) -> np.ndarray:
+    """Validate and normalize sample weights to a 1D array matching X.
+
+    A minimal reimplementation of sklearn.utils.validation._check_sample_weight, which is private API not covered by
+    the type stubs we depend on.
+
+    Args:
+        sample_weight (np.ndarray | float | None): Input sample weights, a scalar to broadcast, or None for uniform
+            weights.
+        X (np.ndarray): 1d independent variable, used only for its length.
+        dtype (np.dtype): dtype of the validated sample weights.
+
+    Returns:
+        np.ndarray: Validated sample weights, shape (X.shape[0],).
+    """
+    n_samples = X.shape[0]
+    if sample_weight is None:
+        return np.ones(n_samples, dtype=dtype)
+    if isinstance(sample_weight, float):
+        return np.full(n_samples, sample_weight, dtype=dtype)
+
+    validated_sample_weight: np.ndarray = check_array(
+        sample_weight, accept_sparse=False, ensure_2d=False, dtype=dtype.type, order="C", input_name="sample_weight"
+    )
+    if validated_sample_weight.ndim != 1 or validated_sample_weight.shape != (n_samples,):
+        msg = f"sample_weight.shape == {validated_sample_weight.shape}, expected ({n_samples},)"
+        raise ValueError(msg)
+    return validated_sample_weight
+
+
+def _make_unique(
     X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Prepare the X, y data for expectation isotonic regression by combining duplicate X values.
 
-    This is similar to sklearn._isotonic._make_unique, which preprocesses X and y for regular isotonic regression. The
-    present function, however, does not simply return the average of y at each X value (as is done in _make_unique).
-    Instead, we return the shape parameters, alpha and beta, of a beta distribution at each location. These shape
-    parameters describe the truncated beta distribution that gives the posterior of y at each location, conditioned on
-    the adjacent y values. The adjacent y values are the truncation parameters of this distribution. This is the
-    conditional distribution that is needed for Gibbs sampling the posterior.
+    This folds in the functionality of sklearn._isotonic._make_unique, which averages y (weighted by sample_weight)
+    at each unique X value, so that we don't need to depend on that private, uncovered-by-stubs sklearn API. In
+    addition to that averaged y, we return the shape parameters, alpha and beta, of a beta distribution at each
+    location. These shape parameters describe the truncated beta distribution that gives the posterior of y at each
+    location, conditioned on the adjacent y values. The adjacent y values are the truncation parameters of this
+    distribution. This is the conditional distribution that is needed for Gibbs sampling the posterior.
 
     Each (y, sample_weight) pair contributes to the shape parameters at the corresponding X value. The shape parameters
     are each initialized to one, and incremented by y*sample_weight, (1-y)*sample_weight. Therefore, for each X, you can
     specify any positive increment to the shape parameters by calculating a suitable y and sample_weight.
 
-    Like _make_unique, this function assumes that X is ordered, so that duplicates are contiguous.
+    This function assumes that X is ordered, so that duplicates are contiguous.
 
     Args:
         X (np.ndarray): Independent variable.
@@ -38,16 +83,23 @@ def _make_unique_shape_parameters(
         sample_weight (np.ndarray): Sample weights.
 
     Returns:
-        tuple[np.ndarray, np.ndarray]: The alpha parameters and the beta parameters.
+        tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]: The unique X values, the weighted-average y
+            at each unique X value, the summed sample weight at each unique X value, the alpha parameters, and the beta
+            parameters.
     """
     unique_values = len(np.unique(X))
     n_samples = len(X)
     dtype = X.dtype
 
-    alpha_out = np.empty(unique_values, dtype=dtype)
-    beta_out = np.empty_like(alpha_out)
+    x_out = np.empty(unique_values, dtype=dtype)
+    y_out = np.empty_like(x_out)
+    weight_out = np.empty_like(x_out)
+    alpha_out = np.empty_like(x_out)
+    beta_out = np.empty_like(x_out)
 
     current_x = X[0]
+    current_weighted_y = 0.0
+    current_weight = 0.0
     current_alpha = 1.0
     current_beta = 1.0
     i = 0
@@ -55,19 +107,29 @@ def _make_unique_shape_parameters(
     for j in range(n_samples):
         x = X[j]
         if x - current_x >= eps:
+            x_out[i] = current_x
+            weight_out[i] = current_weight
+            y_out[i] = current_weighted_y / current_weight
             alpha_out[i] = current_alpha
             beta_out[i] = current_beta
             i += 1
             current_x = x
+            current_weighted_y = y[j] * sample_weight[j]
+            current_weight = sample_weight[j]
             current_alpha = 1.0 + y[j] * sample_weight[j]
             current_beta = 1.0 + (1 - y[j]) * sample_weight[j]
         else:
+            current_weighted_y += y[j] * sample_weight[j]
+            current_weight += sample_weight[j]
             current_alpha += y[j] * sample_weight[j]
             current_beta += (1.0 - y[j]) * sample_weight[j]
 
+    x_out[i] = current_x
+    weight_out[i] = current_weight
+    y_out[i] = current_weighted_y / current_weight
     alpha_out[i] = current_alpha
     beta_out[i] = current_beta
-    return alpha_out, beta_out
+    return x_out, y_out, weight_out, alpha_out, beta_out
 
 
 def _precondition(y: np.ndarray, increasing: bool, strength: float) -> np.ndarray:
@@ -200,13 +262,15 @@ def _draws_to_datatree(draws: np.ndarray, X: np.ndarray):
 
 
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
+    # Interval and StrOptions are concrete at runtime (both implement __str__), but the type stubs we depend on
+    # mistakenly leave __str__ abstract on their shared base class, so mypy thinks they can't be instantiated.
     _parameter_constraints: dict = {
-        "preconditioning_strength": [Interval(RealNotInt, 0.0, 1.0, closed="both")],
-        "gibbs_rounds": [Interval(Integral, 0, None, closed="left")],
-        "n_chains": [Interval(Integral, 1, None, closed="left"), StrOptions({"auto"})],
-        "diagnostics": [StrOptions({"none", "array", "arviz"})],
-        "increasing": ["boolean", StrOptions({"auto"})],
-        "out_of_bounds": [StrOptions({"nan", "clip", "raise"})],
+        "preconditioning_strength": [Interval(RealNotInt, 0.0, 1.0, closed="both")],  # type: ignore[abstract]
+        "gibbs_rounds": [Interval(Integral, 0, None, closed="left")],  # type: ignore[abstract]
+        "n_chains": [Interval(Integral, 1, None, closed="left"), StrOptions({"auto"})],  # type: ignore[abstract]
+        "diagnostics": [StrOptions({"none", "array", "arviz"})],  # type: ignore[abstract]
+        "increasing": ["boolean", StrOptions({"auto"})],  # type: ignore[abstract]
+        "out_of_bounds": [StrOptions({"nan", "clip", "raise"})],  # type: ignore[abstract]
         "random_state": ["random_state"],
     }
 
@@ -261,8 +325,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         order = np.lexsort((y, X))
         X, y, sample_weight_ = X[order], y[order], sample_weight_[order]
-        unique_X, unique_y, unique_sample_weight = _make_unique(X, y, sample_weight_)
-        unique_alpha, unique_beta = _make_unique_shape_parameters(X, y, sample_weight_)
+        unique_X, unique_y, unique_sample_weight, unique_alpha, unique_beta = _make_unique(X, y, sample_weight_)
 
         # Use conservative Laplace smoothing to set absolute minimum and maximum.
         y_min = 1 / (y.shape[0] + 1)
@@ -314,9 +377,8 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         Returns:
             Self: Fitted model.
         """
-        check_params = dict(accept_sparse=False, ensure_2d=False)
-        X = check_array(X, input_name="X", dtype=[np.float64, np.float32], **check_params)
-        y = check_array(y, input_name="y", dtype=X.dtype, **check_params)
+        X = check_array(X, input_name="X", dtype=[np.float64, np.float32], accept_sparse=False, ensure_2d=False)
+        y = check_array(y, input_name="y", dtype=X.dtype.type, accept_sparse=False, ensure_2d=False)
         check_consistent_length(X, y, sample_weight)
         rng = check_random_state(self.random_state)
 
@@ -329,7 +391,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
     def _transform(self, X: np.ndarray) -> np.ndarray:
         if hasattr(self, "X_thresholds_"):
-            dtype = self.X_thresholds_.dtype
+            dtype = self.X_thresholds_.dtype.type
         else:
             dtype = np.float64
 
@@ -392,7 +454,9 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             self._build_f(self.X_thresholds_, self.y_thresholds_)
 
     def __sklearn_tags__(self):
-        tags = super().__sklearn_tags__()
+        # __sklearn_tags__ is a public part of the estimator API (since sklearn 1.6), but is missing from
+        # BaseEstimator in the community type stubs we depend on.
+        tags = super().__sklearn_tags__()  # ty: ignore[unresolved-attribute]
         tags.input_tags.one_d_array = True
         tags.input_tags.two_d_array = False
         return tags
