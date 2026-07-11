@@ -4,6 +4,10 @@ default: help
 help:
     @just --list
 
+# Sync the environment for all workspace packages (incl. dev/notebooks)
+sync:
+    uv sync --all-packages
+
 # Run the test suite
 test:
     uv run pytest -vv
