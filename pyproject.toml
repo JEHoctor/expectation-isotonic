@@ -23,6 +23,7 @@ dev = [
     "arviz[bokeh,h5netcdf,matplotlib,plotly]>=1.2.0",
     "matplotlib>=3.11.0",
     "microsoft-python-type-stubs",
+    "mypy>=2.2.0",
     "pytest>=9.1.1",
     "ruff>=0.15.21",
     "scipy-stubs>=1.18.0.0",
@@ -35,6 +36,10 @@ build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 120
+
+[tool.mypy]
+files = ["src"]
+mypy_path = ["src"]
 
 [tool.uv.sources]
 microsoft-python-type-stubs = { git = "https://github.com/microsoft/python-type-stubs.git" }
