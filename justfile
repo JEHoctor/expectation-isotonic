@@ -1,0 +1,35 @@
+default: help
+
+# List available recipes
+help:
+    @just --list
+
+# Run the test suite
+test:
+    uv run pytest -vv
+
+# Lint with ruff
+lint:
+    uv run ruff check .
+
+# Format with ruff
+fmt:
+    uv run ruff format .
+
+# Check formatting without writing changes
+fmt-check:
+    uv run ruff format --check .
+
+# Type-check with ty
+ty:
+    uv run ty check src/
+
+# Type-check with mypy
+mypy:
+    uv run mypy src/
+
+# Run both type checkers
+typecheck: ty mypy
+
+# Run everything CI-style: lint, formatting, both type checkers, tests
+check: lint fmt-check typecheck test
