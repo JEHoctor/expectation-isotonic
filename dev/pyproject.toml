@@ -1,0 +1,21 @@
+[project]
+name = "expectation-isotonic-dev"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "James Hoctor", email = "JEHoctor@protonmail.com" }
+]
+requires-python = ">=3.14"
+classifiers = ["Private :: Do Not Upload"]
+dependencies = [
+    "arviz[bokeh,h5netcdf,matplotlib,plotly]>=1.2.0",
+    "expectation-isotonic[diagnostics]",
+    "matplotlib>=3.11.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.28,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+expectation-isotonic = { workspace = true }

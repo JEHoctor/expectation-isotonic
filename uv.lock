@@ -10,6 +10,12 @@ resolution-markers = [
     "python_full_version < '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
+[manifest]
+members = [
+    "expectation-isotonic",
+    "expectation-isotonic-dev",
+]
+
 [[package]]
 name = "arviz"
 version = "1.2.0"
@@ -232,8 +238,6 @@ diagnostics = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "arviz", extra = ["bokeh", "h5netcdf", "matplotlib", "plotly"] },
-    { name = "matplotlib" },
     { name = "microsoft-python-type-stubs" },
     { name = "mypy" },
     { name = "pytest" },
@@ -253,14 +257,29 @@ provides-extras = ["diagnostics"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "arviz", extras = ["bokeh", "h5netcdf", "matplotlib", "plotly"], specifier = ">=1.2.0" },
-    { name = "matplotlib", specifier = ">=3.11.0" },
     { name = "microsoft-python-type-stubs", git = "https://github.com/microsoft/python-type-stubs.git" },
     { name = "mypy", specifier = ">=2.2.0" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "ruff", specifier = ">=0.15.21" },
     { name = "scipy-stubs", specifier = ">=1.18.0.0" },
     { name = "ty", specifier = ">=0.0.58" },
+]
+
+[[package]]
+name = "expectation-isotonic-dev"
+version = "0.1.0"
+source = { editable = "dev" }
+dependencies = [
+    { name = "arviz", extra = ["bokeh", "h5netcdf", "matplotlib", "plotly"] },
+    { name = "expectation-isotonic", extra = ["diagnostics"] },
+    { name = "matplotlib" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "arviz", extras = ["bokeh", "h5netcdf", "matplotlib", "plotly"], specifier = ">=1.2.0" },
+    { name = "expectation-isotonic", extras = ["diagnostics"], editable = "." },
+    { name = "matplotlib", specifier = ">=3.11.0" },
 ]
 
 [[package]]
