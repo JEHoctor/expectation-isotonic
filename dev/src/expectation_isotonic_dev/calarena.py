@@ -7,12 +7,13 @@ and a `{benchmark}-experiments.csv` table enumerating the (dataset, model) pairs
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 import h5py
 import polars as pl
 from huggingface_hub import hf_hub_download
+
+from expectation_isotonic_dev.experiment import Experiment
 
 if TYPE_CHECKING:
     import numpy as np
@@ -28,16 +29,6 @@ Benchmark = Literal[
     "cv-multiclass",
     "imagenet-multiclass",
 ]
-
-
-@dataclass(frozen=True)
-class Experiment:
-    """X, y data for one (dataset, model) pair, constituting a post-hoc calibration experiment."""
-
-    probas_cal: np.ndarray
-    labels_cal: np.ndarray
-    probas_test: np.ndarray
-    labels_test: np.ndarray
 
 
 def _read_array(group: h5py.Group, name: str) -> np.ndarray:
@@ -64,8 +55,8 @@ def load_experiment(benchmark: Benchmark, dataset: str, model: str) -> Experimen
             msg = f"{dataset}/{model} in {h5_path} is not a group"
             raise TypeError(msg)
         return Experiment(
-            probas_cal=_read_array(node, "probas_cal"),
-            labels_cal=_read_array(node, "labels_cal"),
-            probas_test=_read_array(node, "probas_test"),
-            labels_test=_read_array(node, "labels_test"),
+            X_cal=_read_array(node, "probas_cal"),
+            y_cal=_read_array(node, "labels_cal"),
+            X_test=_read_array(node, "probas_test"),
+            y_test=_read_array(node, "labels_test"),
         )
