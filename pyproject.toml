@@ -67,7 +67,7 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.pep8-naming]
-extend-ignore-names = ["X"]  # It is typical in scikit-learn code to use X to denote features in a dataset.
+extend-ignore-names = ["X", "X_cal", "X_test"]  # It is typical in scikit-learn code to use X to denote features in a dataset.
 
 [tool.mypy]
 files = ["src"]
