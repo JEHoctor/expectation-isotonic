@@ -6,6 +6,7 @@
         "betainc",
         "betaincinv",
         "bokeh",
+        "dirichletcal",
         "finfo",
         "huggingface",
         "imagenet",
@@ -15,6 +16,7 @@
         "plotly",
         "probas",
         "probkit",
+        "probmetrics",
         "tabarena",
         "tabrepo"
     ]
