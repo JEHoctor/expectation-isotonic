@@ -20,6 +20,7 @@ diagnostics = [
 
 [dependency-groups]
 dev = [
+    "ipython>=9.15.0",
     "microsoft-python-type-stubs",
     "mypy>=2.2.0",
     "pytest>=9.1.1",
