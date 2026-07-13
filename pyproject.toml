@@ -44,8 +44,27 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 120
 
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812",    # Enforces trailing commas. Not recommended for use with the formatter.
+    "E501",      # Handled by ruff format (line-too-long)
+    "D100",      # undocumented-public-module
+    "D104",      # undocumented-public-package
+    "D203",      # Conflicts with Google style D211/D212
+]
+
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]  # Ignore unused-import in __init__.py files.
+"tests/*" = [
+    "S101",      # Assert statements are allowed in tests.
+    "INP001",    # No need to create __init__.py files in the tests/ directory; only pytest runs the tests.
+    "C419",      # It's OK to use extra list comprehensions in tests to make the output more informative.
+    "PLR2004",   # There are going to be some magic values in the tests. It's OK.
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.mypy]
 files = ["src"]
