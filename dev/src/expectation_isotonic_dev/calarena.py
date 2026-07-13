@@ -8,12 +8,14 @@ and a `{benchmark}-experiments.csv` table enumerating the (dataset, model) pairs
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import h5py
-import numpy as np
 import polars as pl
 from huggingface_hub import hf_hub_download
+
+if TYPE_CHECKING:
+    import numpy as np
 
 REPO_ID = "probkit/CalArena"
 
@@ -30,6 +32,8 @@ Benchmark = Literal[
 
 @dataclass(frozen=True)
 class Experiment:
+    """X, y data for one (dataset, model) pair, constituting a post-hoc calibration experiment."""
+
     probas_cal: np.ndarray
     labels_cal: np.ndarray
     probas_test: np.ndarray
