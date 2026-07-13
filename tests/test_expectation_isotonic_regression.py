@@ -1,3 +1,6 @@
+import importlib.machinery
+import importlib.util
+
 import numpy as np
 import pytest
 
@@ -61,17 +64,15 @@ def test_arviz_diagnostics_returns_datatree(data: tuple[np.ndarray, np.ndarray])
 def test_arviz_diagnostics_without_arviz_base_raises_informative_error(
     data: tuple[np.ndarray, np.ndarray], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import builtins
-
     X, y = data
-    real_import = builtins.__import__
+    real_find_spec = importlib.util.find_spec
 
-    def fake_import(name: str, *args, **kwargs):
+    def fake_find_spec(name: str, package: str | None = None) -> importlib.machinery.ModuleSpec | None:
         if name == "arviz_base":
-            raise ImportError
-        return real_import(name, *args, **kwargs)
+            return None
+        return real_find_spec(name, package)
 
-    monkeypatch.setattr(builtins, "__import__", fake_import)
+    monkeypatch.setattr(importlib.util, "find_spec", fake_find_spec)
 
     with pytest.raises(ImportError, match=r"expectation-isotonic\[diagnostics\]"):
         ExpectationIsotonicRegression(diagnostics="arviz", gibbs_rounds=10, random_state=0).fit(X, y)

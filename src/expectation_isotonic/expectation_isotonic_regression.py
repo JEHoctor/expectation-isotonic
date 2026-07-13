@@ -1,3 +1,4 @@
+import importlib.util
 from numbers import Integral
 from typing import Literal, Self, cast, overload
 
@@ -246,14 +247,17 @@ def _gibbs(
 
 
 def _draws_to_datatree(draws: np.ndarray, X: np.ndarray):
-    try:
-        from arviz_base import from_dict
-    except ImportError as e:
+    if importlib.util.find_spec("arviz_base") is None:
         msg = (
             "diagnostics='arviz' requires the optional arviz-base dependency. Install it with "
             "`pip install expectation-isotonic[diagnostics]`."
         )
-        raise ImportError(msg) from e
+        raise ImportError(msg)
+
+    # Deferred because arviz-base is an optional dependency (the `diagnostics` extra); importing it eagerly at
+    # module level would make it a hard dependency of every ExpectationIsotonicRegression use.
+    from arviz_base import from_dict  # noqa: PLC0415
+
     return from_dict(
         {"posterior": {"y_thresholds": draws}},
         dims={"y_thresholds": ["y_point"]},
