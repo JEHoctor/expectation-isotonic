@@ -129,7 +129,7 @@ def _make_unique(
     y_out[i] = current_weighted_y / current_weight
     alpha_out[i] = current_alpha
     beta_out[i] = current_beta
-    return x_out, y_out, weight_out, alpha_out, beta_out
+    return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1]
 
 
 def _precondition(y: np.ndarray, increasing: bool, strength: float) -> np.ndarray:
