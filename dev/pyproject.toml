@@ -1,7 +1,7 @@
 [project]
 name = "expectation-isotonic-dev"
 version = "0.1.0"
-description = "Add your description here"
+description = "Workbench for developing expectation-isotonic"
 authors = [
     { name = "James Hoctor", email = "JEHoctor@protonmail.com" }
 ]
