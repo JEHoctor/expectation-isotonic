@@ -15,6 +15,7 @@
         "interp",
         "lexsort",
         "multiclass",
+        "pacmap",
         "plotly",
         "posthocs",
         "probas",
