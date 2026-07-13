@@ -26,11 +26,11 @@ fmt-check:
 
 # Type-check with ty
 ty:
-    uv run ty check src/
+    uv run ty check src/ dev/src/ tests/ notebooks/
 
 # Type-check with mypy
 mypy:
-    uv run mypy src/
+    uv run mypy src/ dev/src/ tests/
 
 # Run both type checkers
 typecheck: ty mypy

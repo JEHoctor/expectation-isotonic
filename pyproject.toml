@@ -70,5 +70,5 @@ convention = "google"
 extend-ignore-names = ["X", "X_cal", "X_test"]  # It is typical in scikit-learn code to use X to denote features in a dataset.
 
 [tool.mypy]
-files = ["src"]
-mypy_path = ["src"]
+files = ["src", "dev/src", "tests"]
+mypy_path = ["src", "dev/src"]
