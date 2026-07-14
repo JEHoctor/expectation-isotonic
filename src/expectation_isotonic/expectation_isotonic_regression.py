@@ -133,7 +133,7 @@ def _make_unique(
     return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1]
 
 
-def _precondition(y: np.ndarray, increasing: bool, strength: float) -> np.ndarray:
+def _precondition(y: np.ndarray, *, increasing: bool, strength: float) -> np.ndarray:
     """Convert flat runs to increasing runs to separate the parameters off the constraints.
 
     The strength of the preconditioning is the fraction of each jump in the input that is removed. A value of 2/3
@@ -183,11 +183,11 @@ def _gibbs(
     y: np.ndarray,
     alpha: np.ndarray,
     beta: np.ndarray,
+    *,
     increasing: bool,
     rounds: int,
     n_chains: int,
     rng: RandomState,
-    *,
     keep_draws: Literal[True],
 ) -> tuple[np.ndarray, np.ndarray]: ...
 
@@ -197,24 +197,24 @@ def _gibbs(
     y: np.ndarray,
     alpha: np.ndarray,
     beta: np.ndarray,
+    *,
     increasing: bool,
     rounds: int,
     n_chains: int,
     rng: RandomState,
-    *,
     keep_draws: Literal[False],
 ) -> tuple[np.ndarray, None]: ...
 
 
-def _gibbs(
+def _gibbs(  # noqa: PLR0913 # ignore too-many-args
     y: np.ndarray,
     alpha: np.ndarray,
     beta: np.ndarray,
+    *,
     increasing: bool,
     rounds: int,
     n_chains: int,
     rng: RandomState,
-    *,
     keep_draws: bool,
 ) -> tuple[np.ndarray, np.ndarray | None]:
     draws = np.empty((n_chains, rounds, len(y)), dtype=y.dtype) if keep_draws else None
@@ -278,12 +278,13 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         "random_state": ["random_state"],
     }
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 # ignore too-many-args
         self,
         preconditioning_strength: float = 2 / 3,
         gibbs_rounds: int = 1_000,
         n_chains: int | Literal["auto"] = "auto",
         diagnostics: Literal["none", "array", "arviz"] = "none",
+        *,
         increasing: bool | Literal["auto"] = "auto",
         out_of_bounds: Literal["nan", "clip", "raise"] = "nan",
         random_state: int | RandomState | None = None,
@@ -352,16 +353,42 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         else:
             n_chains = self.n_chains
 
-        y = _precondition(y, self.increasing_, self.preconditioning_strength)
-        gibbs_args = (y, unique_alpha, unique_beta, self.increasing_, self.gibbs_rounds, n_chains, rng)
+        y = _precondition(y, increasing=self.increasing_, strength=self.preconditioning_strength)
         if self.diagnostics == "none":
-            y, _ = _gibbs(*gibbs_args, keep_draws=False)
+            y, _ = _gibbs(
+                y,
+                unique_alpha,
+                unique_beta,
+                increasing=self.increasing_,
+                rounds=self.gibbs_rounds,
+                n_chains=n_chains,
+                rng=rng,
+                keep_draws=False,
+            )
             self.diagnostics_ = None
         elif self.diagnostics == "array":
-            y, draws = _gibbs(*gibbs_args, keep_draws=True)
+            y, draws = _gibbs(
+                y,
+                unique_alpha,
+                unique_beta,
+                increasing=self.increasing_,
+                rounds=self.gibbs_rounds,
+                n_chains=n_chains,
+                rng=rng,
+                keep_draws=True,
+            )
             self.diagnostics_ = draws
         else:
-            y, draws = _gibbs(*gibbs_args, keep_draws=True)
+            y, draws = _gibbs(
+                y,
+                unique_alpha,
+                unique_beta,
+                increasing=self.increasing_,
+                rounds=self.gibbs_rounds,
+                n_chains=n_chains,
+                rng=rng,
+                keep_draws=True,
+            )
             self.diagnostics_ = _draws_to_datatree(draws, X)
 
         self.X_min_, self.X_max_ = np.min(X), np.max(X)
