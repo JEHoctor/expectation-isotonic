@@ -24,12 +24,14 @@ def data() -> tuple[np.ndarray, np.ndarray]:
 
 
 def test_default_diagnostics_is_none(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """diagnostics_ should be None when diagnostics defaults to "none"."""
     X, y = data
     model = ExpectationIsotonicRegression(random_state=0).fit(X, y)
     assert model.diagnostics_ is None
 
 
 def test_default_n_chains_auto_matches_explicit_single_chain(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """n_chains="auto" with the default diagnostics="none" should behave like the explicit n_chains=1."""
     X, y = data
     default_model = ExpectationIsotonicRegression(random_state=0).fit(X, y)
     explicit_model = ExpectationIsotonicRegression(n_chains=1, random_state=0).fit(X, y)
@@ -37,6 +39,7 @@ def test_default_n_chains_auto_matches_explicit_single_chain(data: tuple[np.ndar
 
 
 def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """diagnostics="array" should return draws shaped (n_chains, rounds, n_thresholds)."""
     X, y = data
     n_chains, rounds = 3, 50
     model = ExpectationIsotonicRegression(
@@ -46,12 +49,14 @@ def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
 
 
 def test_diagnostics_auto_n_chains_defaults_to_five(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """n_chains="auto" should resolve to 5 chains once diagnostics are requested."""
     X, y = data
     model = ExpectationIsotonicRegression(diagnostics="array", gibbs_rounds=10, random_state=0).fit(X, y)
     assert model.diagnostics_.shape[0] == 5
 
 
 def test_arviz_diagnostics_returns_datatree(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """diagnostics="arviz" should return an arviz DataTree with the expected chain/draw/point sizes."""
     X, y = data
     pytest.importorskip("arviz_base")
     model = ExpectationIsotonicRegression(diagnostics="arviz", gibbs_rounds=10, random_state=0).fit(X, y)
@@ -64,6 +69,7 @@ def test_arviz_diagnostics_returns_datatree(data: tuple[np.ndarray, np.ndarray])
 def test_arviz_diagnostics_without_arviz_base_raises_informative_error(
     data: tuple[np.ndarray, np.ndarray], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """diagnostics="arviz" should raise an informative ImportError when arviz-base isn't installed."""
     X, y = data
     real_find_spec = importlib.util.find_spec
 
@@ -79,6 +85,7 @@ def test_arviz_diagnostics_without_arviz_base_raises_informative_error(
 
 
 def test_fit_is_deterministic_given_random_state(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """Two fits with the same random_state should produce identical y_thresholds_."""
     X, y = data
     model_a = ExpectationIsotonicRegression(random_state=42).fit(X, y)
     model_b = ExpectationIsotonicRegression(random_state=42).fit(X, y)
@@ -86,7 +93,9 @@ def test_fit_is_deterministic_given_random_state(data: tuple[np.ndarray, np.ndar
 
 
 def test_make_unique_truncates_to_actual_bucket_count() -> None:
-    """np.unique's exact-equality count can exceed the eps-tolerant merge count that _make_unique's loop actually
+    """Regression test for the _make_unique truncation bug.
+
+    np.unique's exact-equality count can exceed the eps-tolerant merge count that _make_unique's loop actually
     produces (e.g. float32 values that are distinct but closer together than np.finfo(dtype).resolution). The
     outputs must be truncated to the real bucket count, or the unfilled tail is left as uninitialized memory.
     """
@@ -116,9 +125,10 @@ def test_make_unique_truncates_to_actual_bucket_count() -> None:
 
 
 def test_fit_handles_float32_near_duplicate_x_without_corruption() -> None:
-    """Regression test for the _make_unique truncation bug: many float32 X values clustered within eps of each
-    other (routine for calibration probabilities from tree ensembles) must not corrupt fit() with uninitialized
-    weights/shape-parameters.
+    """Regression test for the _make_unique truncation bug.
+
+    Many float32 X values clustered within eps of each other (routine for calibration probabilities from tree
+    ensembles) must not corrupt fit() with uninitialized weights/shape-parameters.
     """
     dtype = np.float32
     eps = np.finfo(dtype).resolution
