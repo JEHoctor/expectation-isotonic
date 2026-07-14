@@ -1,9 +1,14 @@
 import importlib.util
 from numbers import Integral
-from typing import Literal, Self, cast, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, cast, overload
 
 import numpy as np
-from numpy.random import RandomState
+
+# RandomState is used as an annotation on ExpectationIsotonicRegression.__init__, so it must be resolvable at
+# runtime, not just under TYPE_CHECKING: sklearn's BaseEstimator._get_param_names() calls inspect.signature(init)
+# on every fit()/get_params() call, and Python 3.14's lazy-annotation machinery (PEP 649) evaluates every
+# annotation the first time anything touches __annotations__.
+from numpy.random import RandomState  # noqa: TC002
 from scipy import interpolate
 from scipy.special import betainc, betaincinv
 
@@ -26,6 +31,14 @@ from sklearn.utils._param_validation import (  # type: ignore[attr-defined]
     StrOptions,
 )
 from sklearn.utils.validation import check_is_fitted
+
+if TYPE_CHECKING:
+    from numpy.typing import ArrayLike
+
+    # Tags is a public part of the estimator API (since sklearn 1.6), but, like __sklearn_tags__ itself, is missing
+    # from the community type stubs we depend on.
+    from sklearn.utils._tags import Tags  # type: ignore[attr-defined]  # ty: ignore[unresolved-import]
+    from xarray import DataTree
 
 __all__ = ["ExpectationIsotonicRegression"]
 
@@ -246,7 +259,7 @@ def _gibbs(  # noqa: PLR0913 # ignore too-many-args
     return total / (rounds * n_chains), draws
 
 
-def _draws_to_datatree(draws: np.ndarray, X: np.ndarray):
+def _draws_to_datatree(draws: np.ndarray, X: np.ndarray) -> DataTree:
     if importlib.util.find_spec("arviz_base") is None:
         msg = (
             "diagnostics='arviz' requires the optional arviz-base dependency. Install it with "
@@ -268,7 +281,7 @@ def _draws_to_datatree(draws: np.ndarray, X: np.ndarray):
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
     # Interval and StrOptions are concrete at runtime (both implement __str__), but the type stubs we depend on
     # mistakenly leave __str__ abstract on their shared base class, so mypy thinks they can't be instantiated.
-    _parameter_constraints: dict = {
+    _parameter_constraints: ClassVar[dict] = {
         "preconditioning_strength": [Interval(RealNotInt, 0.0, 1.0, closed="both")],  # type: ignore[abstract]
         "gibbs_rounds": [Interval(Integral, 0, None, closed="left")],  # type: ignore[abstract]
         "n_chains": [Interval(Integral, 1, None, closed="left"), StrOptions({"auto"})],  # type: ignore[abstract]
@@ -297,13 +310,13 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self.out_of_bounds = out_of_bounds
         self.random_state = random_state
 
-    def _check_input_data_shape(self, X) -> None:
+    def _check_input_data_shape(self, X: np.ndarray) -> None:
         # This restriction is copied from sklearn.isotonic.IsotonicRegression.
-        if not (X.ndim == 1 or (X.ndim == 2 and X.shape[1] == 1)):
+        if not (X.ndim == 1 or (X.ndim == 2 and X.shape[1] == 1)):  # noqa: PLR2004 # ignore magic-value-comparison on 2
             msg = "Expectation isotonic regression input X should be a 1d array or 2d array with 1 feature"
             raise ValueError(msg)
 
-    def _build_f(self, X, y) -> None:
+    def _build_f(self, X: np.ndarray, y: np.ndarray) -> None:
         bounds_error = self.out_of_bounds == "raise"
         if len(y) == 1:
             # single y, constant prediction
@@ -365,7 +378,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
                 rng=rng,
                 keep_draws=False,
             )
-            self.diagnostics_ = None
+            self.diagnostics_: np.ndarray | DataTree | None = None
         elif self.diagnostics == "array":
             y, draws = _gibbs(
                 y,
@@ -451,7 +464,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
     # `ClassNamePrefixFeaturesOutMixin`` because `input_features` are ignored.
     # `input_features` are ignored because `ExpectationIsotonicRegression` accepts 1d
     # arrays and the semantics of `feature_names_in_` are not clear for 1d arrays.
-    def get_feature_names_out(self, input_features=None):
+    def get_feature_names_out(self, input_features: ArrayLike | None = None) -> np.ndarray:
         """Get output feature names for transformation.
 
         Parameters
@@ -468,14 +481,14 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         class_name = self.__class__.__name__.lower()
         return np.asarray([f"{class_name}0"], dtype=object)
 
-    def __getstate__(self):
+    def __getstate__(self) -> dict[str, Any]:
         """Pickle-protocol - return state of the estimator."""
         state = super().__getstate__()
         # remove interpolation method
         state.pop("f_", None)
         return state
 
-    def __setstate__(self, state):
+    def __setstate__(self, state: dict[str, Any]) -> None:
         """Pickle-protocol - set state of the estimator.
 
         We need to rebuild the interpolation function.
@@ -484,10 +497,10 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         if hasattr(self, "X_thresholds_") and hasattr(self, "y_thresholds_"):
             self._build_f(self.X_thresholds_, self.y_thresholds_)
 
-    def __sklearn_tags__(self):
+    def __sklearn_tags__(self) -> Tags:
         # __sklearn_tags__ is a public part of the estimator API (since sklearn 1.6), but is missing from
         # BaseEstimator in the community type stubs we depend on.
-        tags = super().__sklearn_tags__()  # ty: ignore[unresolved-attribute]
+        tags = super().__sklearn_tags__()  # type: ignore[misc]  # ty: ignore[unresolved-attribute]
         tags.input_tags.one_d_array = True
         tags.input_tags.two_d_array = False
         return tags
