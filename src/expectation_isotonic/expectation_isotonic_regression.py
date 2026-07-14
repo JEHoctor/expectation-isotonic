@@ -279,6 +279,13 @@ def _draws_to_datatree(draws: np.ndarray, X: np.ndarray) -> DataTree:
 
 
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
+    """Isotonic regression that models the full posterior of a monotonic Bernoulli calibration curve.
+
+    Fits a monotonic curve relating X to the expectation of a Bernoulli-distributed y (e.g. post-hoc calibration of a
+    classifier's scores to probabilities), using Gibbs sampling over the posterior of a truncated-beta model at each
+    unique X value rather than returning a single point estimate.
+    """
+
     # Interval and StrOptions are concrete at runtime (both implement __str__), but the type stubs we depend on
     # mistakenly leave __str__ abstract on their shared base class, so mypy thinks they can't be instantiated.
     _parameter_constraints: ClassVar[dict] = {
@@ -302,6 +309,22 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         out_of_bounds: Literal["nan", "clip", "raise"] = "nan",
         random_state: int | RandomState | None = None,
     ) -> None:
+        """Initialize the estimator.
+
+        Args:
+            preconditioning_strength (float): Fraction of each jump in the input removed by preconditioning before
+                Gibbs sampling. Must be between 0 and 1. Defaults to 2/3.
+            gibbs_rounds (int): Number of Gibbs sampling rounds per chain. Defaults to 1_000.
+            n_chains (int | Literal["auto"]): Number of Gibbs sampling chains. If "auto", uses 1 chain when
+                diagnostics is "none", otherwise 5. Defaults to "auto".
+            diagnostics (Literal["none", "array", "arviz"]): Diagnostics to collect during fitting. Defaults to
+                "none".
+            increasing (bool | Literal["auto"]): Whether the relationship between X and y is increasing or
+                decreasing. If "auto", this is inferred from the data. Defaults to "auto".
+            out_of_bounds (Literal["nan", "clip", "raise"]): Behavior for transform/predict inputs outside the range
+                seen during fit. Defaults to "nan".
+            random_state (int | RandomState | None): Controls the randomness of the Gibbs sampler. Defaults to None.
+        """
         self.preconditioning_strength = preconditioning_strength
         self.gibbs_rounds = gibbs_rounds
         self.n_chains = n_chains
@@ -455,9 +478,25 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         return res
 
     def transform(self, X: np.ndarray) -> np.ndarray:
+        """Apply the fitted calibration curve to X.
+
+        Args:
+            X (np.ndarray): Data to transform.
+
+        Returns:
+            np.ndarray: Transformed data.
+        """
         return self._transform(X)
 
     def predict(self, X: np.ndarray) -> np.ndarray:
+        """Predict the calibrated expectation of y for each value in X.
+
+        Args:
+            X (np.ndarray): Data to predict on.
+
+        Returns:
+            np.ndarray: Predicted expectations.
+        """
         return self._transform(X)
 
     # We implement get_feature_names_out here instead of using
@@ -467,15 +506,11 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
     def get_feature_names_out(self, input_features: ArrayLike | None = None) -> np.ndarray:
         """Get output feature names for transformation.
 
-        Parameters
-        ----------
-        input_features : array-like of str or None, default=None
-            Ignored.
+        Args:
+            input_features (array-like of str or None, optional): Ignored. Defaults to None.
 
-        Returns
-        -------
-        feature_names_out : ndarray of str objects
-            An ndarray with one string i.e. ["expectationisotonicregression0"].
+        Returns:
+            np.ndarray: An ndarray of str objects, with one string i.e. ["expectationisotonicregression0"].
         """
         check_is_fitted(self, "f_")
         class_name = self.__class__.__name__.lower()
@@ -498,6 +533,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             self._build_f(self.X_thresholds_, self.y_thresholds_)
 
     def __sklearn_tags__(self) -> Tags:
+        """Return sklearn estimator tags, marking this estimator as accepting 1d X and rejecting 2d X."""
         # __sklearn_tags__ is a public part of the estimator API (since sklearn 1.6), but is missing from
         # BaseEstimator in the community type stubs we depend on.
         tags = super().__sklearn_tags__()  # type: ignore[misc]  # ty: ignore[unresolved-attribute]
