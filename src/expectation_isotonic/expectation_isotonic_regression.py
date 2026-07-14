@@ -384,10 +384,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             ),
         )
 
-        if self.n_chains == "auto":
-            n_chains = 1 if self.diagnostics == "none" else 5
-        else:
-            n_chains = self.n_chains
+        n_chains = (1 if self.diagnostics == "none" else 5) if self.n_chains == "auto" else self.n_chains
 
         y = _precondition(y, increasing=self.increasing_, strength=self.preconditioning_strength)
         if self.diagnostics == "none":
@@ -457,10 +454,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         return self
 
     def _transform(self, X: np.ndarray) -> np.ndarray:
-        if hasattr(self, "X_thresholds_"):
-            dtype = self.X_thresholds_.dtype.type
-        else:
-            dtype = np.float64
+        dtype = self.X_thresholds_.dtype.type if hasattr(self, "X_thresholds_") else np.float64
 
         X = check_array(X, dtype=dtype, ensure_2d=False)
 
@@ -473,9 +467,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         res = self.f_(X)
 
         # on scipy 0.17, interp1d up-casts to float64, so we cast back
-        res = res.astype(X.dtype)
-
-        return res
+        return res.astype(X.dtype)
 
     def transform(self, X: np.ndarray) -> np.ndarray:
         """Apply the fitted calibration curve to X.
@@ -512,6 +504,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         Returns:
             np.ndarray: An ndarray of str objects, with one string i.e. ["expectationisotonicregression0"].
         """
+        del input_features
         check_is_fitted(self, "f_")
         class_name = self.__class__.__name__.lower()
         return np.asarray([f"{class_name}0"], dtype=object)
