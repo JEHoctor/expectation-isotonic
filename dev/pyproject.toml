@@ -10,7 +10,7 @@ classifiers = ["Private :: Do Not Upload"]
 dependencies = [
     "arena-rank>=0.1.1",
     "arviz[bokeh,h5netcdf,matplotlib,plotly]>=1.2.0",
-    "expectation-isotonic[diagnostics]",
+    "expectation-isotonic",
     "h5py>=3.16.0",
     "huggingface-hub>=1.23.0",
     "matplotlib>=3.11.0",

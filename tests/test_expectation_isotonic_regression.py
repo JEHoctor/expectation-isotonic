@@ -1,6 +1,3 @@
-import importlib.machinery
-import importlib.util
-
 import numpy as np
 import pytest
 
@@ -24,14 +21,14 @@ def data() -> tuple[np.ndarray, np.ndarray]:
 
 
 def test_default_diagnostics_is_none(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """diagnostics_ should be None when diagnostics defaults to "none"."""
+    """diagnostics_ should be None when diagnostics defaults to False."""
     X, y = data
     model = ExpectationIsotonicRegression(random_state=0).fit(X, y)
     assert model.diagnostics_ is None
 
 
 def test_default_n_chains_auto_matches_explicit_single_chain(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """n_chains="auto" with the default diagnostics="none" should behave like the explicit n_chains=1."""
+    """n_chains="auto" with the default diagnostics=False should behave like the explicit n_chains=1."""
     X, y = data
     default_model = ExpectationIsotonicRegression(random_state=0).fit(X, y)
     explicit_model = ExpectationIsotonicRegression(n_chains=1, random_state=0).fit(X, y)
@@ -39,49 +36,20 @@ def test_default_n_chains_auto_matches_explicit_single_chain(data: tuple[np.ndar
 
 
 def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """diagnostics="array" should return draws shaped (n_chains, rounds, n_thresholds)."""
+    """diagnostics=True should return draws shaped (n_chains, rounds, n_thresholds)."""
     X, y = data
     n_chains, rounds = 3, 50
-    model = ExpectationIsotonicRegression(
-        diagnostics="array", n_chains=n_chains, gibbs_rounds=rounds, random_state=0
-    ).fit(X, y)
+    model = ExpectationIsotonicRegression(diagnostics=True, n_chains=n_chains, gibbs_rounds=rounds, random_state=0).fit(
+        X, y
+    )
     assert model.diagnostics_.shape == (n_chains, rounds, len(model.X_thresholds_))
 
 
 def test_diagnostics_auto_n_chains_defaults_to_five(data: tuple[np.ndarray, np.ndarray]) -> None:
     """n_chains="auto" should resolve to 5 chains once diagnostics are requested."""
     X, y = data
-    model = ExpectationIsotonicRegression(diagnostics="array", gibbs_rounds=10, random_state=0).fit(X, y)
+    model = ExpectationIsotonicRegression(diagnostics=True, gibbs_rounds=10, random_state=0).fit(X, y)
     assert model.diagnostics_.shape[0] == 5
-
-
-def test_arviz_diagnostics_returns_datatree(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """diagnostics="arviz" should return an arviz DataTree with the expected chain/draw/point sizes."""
-    X, y = data
-    pytest.importorskip("arviz_base")
-    model = ExpectationIsotonicRegression(diagnostics="arviz", gibbs_rounds=10, random_state=0).fit(X, y)
-    draws = model.diagnostics_["posterior"]["y_thresholds"]
-    assert draws.sizes["chain"] == 5
-    assert draws.sizes["draw"] == 10
-    assert draws.sizes["y_point"] == len(model.X_thresholds_)
-
-
-def test_arviz_diagnostics_without_arviz_base_raises_informative_error(
-    data: tuple[np.ndarray, np.ndarray], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """diagnostics="arviz" should raise an informative ImportError when arviz-base isn't installed."""
-    X, y = data
-    real_find_spec = importlib.util.find_spec
-
-    def fake_find_spec(name: str, package: str | None = None) -> importlib.machinery.ModuleSpec | None:
-        if name == "arviz_base":
-            return None
-        return real_find_spec(name, package)
-
-    monkeypatch.setattr(importlib.util, "find_spec", fake_find_spec)
-
-    with pytest.raises(ImportError, match=r"expectation-isotonic\[diagnostics\]"):
-        ExpectationIsotonicRegression(diagnostics="arviz", gibbs_rounds=10, random_state=0).fit(X, y)
 
 
 def test_fit_is_deterministic_given_random_state(data: tuple[np.ndarray, np.ndarray]) -> None:

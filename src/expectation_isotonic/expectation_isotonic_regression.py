@@ -1,6 +1,7 @@
-import importlib.util
+from __future__ import annotations
+
 from numbers import Integral
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, cast, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, cast
 
 import numpy as np
 
@@ -38,7 +39,6 @@ if TYPE_CHECKING:
     # Tags is a public part of the estimator API (since sklearn 1.6), but, like __sklearn_tags__ itself, is missing
     # from the community type stubs we depend on.
     from sklearn.utils._tags import Tags  # type: ignore[attr-defined]  # ty: ignore[unresolved-import]
-    from xarray import DataTree
 
 __all__ = ["ExpectationIsotonicRegression"]
 
@@ -191,34 +191,6 @@ def _sample_truncated_beta(
     return betaincinv(alpha, beta, rng.uniform(q_low, q_high))
 
 
-@overload
-def _gibbs(
-    y: np.ndarray,
-    alpha: np.ndarray,
-    beta: np.ndarray,
-    *,
-    increasing: bool,
-    rounds: int,
-    n_chains: int,
-    rng: RandomState,
-    keep_draws: Literal[True],
-) -> tuple[np.ndarray, np.ndarray]: ...
-
-
-@overload
-def _gibbs(
-    y: np.ndarray,
-    alpha: np.ndarray,
-    beta: np.ndarray,
-    *,
-    increasing: bool,
-    rounds: int,
-    n_chains: int,
-    rng: RandomState,
-    keep_draws: Literal[False],
-) -> tuple[np.ndarray, None]: ...
-
-
 def _gibbs(  # noqa: PLR0913 # ignore too-many-args
     y: np.ndarray,
     alpha: np.ndarray,
@@ -259,25 +231,6 @@ def _gibbs(  # noqa: PLR0913 # ignore too-many-args
     return total / (rounds * n_chains), draws
 
 
-def _draws_to_datatree(draws: np.ndarray, X: np.ndarray) -> DataTree:
-    if importlib.util.find_spec("arviz_base") is None:
-        msg = (
-            "diagnostics='arviz' requires the optional arviz-base dependency. Install it with "
-            "`pip install expectation-isotonic[diagnostics]`."
-        )
-        raise ImportError(msg)
-
-    # Deferred because arviz-base is an optional dependency (the `diagnostics` extra); importing it eagerly at
-    # module level would make it a hard dependency of every ExpectationIsotonicRegression use.
-    from arviz_base import from_dict  # noqa: PLC0415
-
-    return from_dict(
-        {"posterior": {"y_thresholds": draws}},
-        dims={"y_thresholds": ["y_point"]},
-        coords={"y_point": X},
-    )
-
-
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
     """Isotonic regression that models the full posterior of a monotonic Bernoulli calibration curve.
 
@@ -292,7 +245,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         "preconditioning_strength": [Interval(RealNotInt, 0.0, 1.0, closed="both")],  # type: ignore[abstract]
         "gibbs_rounds": [Interval(Integral, 0, None, closed="left")],  # type: ignore[abstract]
         "n_chains": [Interval(Integral, 1, None, closed="left"), StrOptions({"auto"})],  # type: ignore[abstract]
-        "diagnostics": [StrOptions({"none", "array", "arviz"})],  # type: ignore[abstract]
+        "diagnostics": ["boolean"],
         "increasing": ["boolean", StrOptions({"auto"})],  # type: ignore[abstract]
         "out_of_bounds": [StrOptions({"nan", "clip", "raise"})],  # type: ignore[abstract]
         "random_state": ["random_state"],
@@ -303,8 +256,8 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         preconditioning_strength: float = 2 / 3,
         gibbs_rounds: int = 1_000,
         n_chains: int | Literal["auto"] = "auto",
-        diagnostics: Literal["none", "array", "arviz"] = "none",
         *,
+        diagnostics: bool = False,
         increasing: bool | Literal["auto"] = "auto",
         out_of_bounds: Literal["nan", "clip", "raise"] = "nan",
         random_state: int | RandomState | None = None,
@@ -317,8 +270,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             gibbs_rounds (int): Number of Gibbs sampling rounds per chain. Defaults to 1_000.
             n_chains (int | Literal["auto"]): Number of Gibbs sampling chains. If "auto", uses 1 chain when
                 diagnostics is "none", otherwise 5. Defaults to "auto".
-            diagnostics (Literal["none", "array", "arviz"]): Diagnostics to collect during fitting. Defaults to
-                "none".
+            diagnostics (bool): Collect diagnostic information during fit. Defaults to False.
             increasing (bool | Literal["auto"]): Whether the relationship between X and y is increasing or
                 decreasing. If "auto", this is inferred from the data. Defaults to "auto".
             out_of_bounds (Literal["nan", "clip", "raise"]): Behavior for transform/predict inputs outside the range
@@ -384,45 +336,19 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             ),
         )
 
-        n_chains = (1 if self.diagnostics == "none" else 5) if self.n_chains == "auto" else self.n_chains
+        n_chains = self.n_chains if self.n_chains != "auto" else (5 if self.diagnostics else 1)
 
         y = _precondition(y, increasing=self.increasing_, strength=self.preconditioning_strength)
-        if self.diagnostics == "none":
-            y, _ = _gibbs(
-                y,
-                unique_alpha,
-                unique_beta,
-                increasing=self.increasing_,
-                rounds=self.gibbs_rounds,
-                n_chains=n_chains,
-                rng=rng,
-                keep_draws=False,
-            )
-            self.diagnostics_: np.ndarray | DataTree | None = None
-        elif self.diagnostics == "array":
-            y, draws = _gibbs(
-                y,
-                unique_alpha,
-                unique_beta,
-                increasing=self.increasing_,
-                rounds=self.gibbs_rounds,
-                n_chains=n_chains,
-                rng=rng,
-                keep_draws=True,
-            )
-            self.diagnostics_ = draws
-        else:
-            y, draws = _gibbs(
-                y,
-                unique_alpha,
-                unique_beta,
-                increasing=self.increasing_,
-                rounds=self.gibbs_rounds,
-                n_chains=n_chains,
-                rng=rng,
-                keep_draws=True,
-            )
-            self.diagnostics_ = _draws_to_datatree(draws, X)
+        y, self.diagnostics_ = _gibbs(
+            y,
+            unique_alpha,
+            unique_beta,
+            increasing=self.increasing_,
+            rounds=self.gibbs_rounds,
+            n_chains=n_chains,
+            rng=rng,
+            keep_draws=self.diagnostics,
+        )
 
         self.X_min_, self.X_max_ = np.min(X), np.max(X)
 

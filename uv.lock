@@ -665,11 +665,6 @@ dependencies = [
     { name = "scipy" },
 ]
 
-[package.optional-dependencies]
-diagnostics = [
-    { name = "arviz-base" },
-]
-
 [package.dev-dependencies]
 dev = [
     { name = "ipython" },
@@ -685,12 +680,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "arviz-base", marker = "extra == 'diagnostics'", specifier = ">=1.2.0" },
     { name = "numpy", specifier = ">=2.3.3" },
     { name = "scikit-learn", specifier = ">=1.9.0" },
     { name = "scipy", specifier = ">=1.18.0" },
 ]
-provides-extras = ["diagnostics"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -712,7 +705,7 @@ source = { editable = "dev" }
 dependencies = [
     { name = "arena-rank" },
     { name = "arviz", extra = ["bokeh", "h5netcdf", "matplotlib", "plotly"] },
-    { name = "expectation-isotonic", extra = ["diagnostics"] },
+    { name = "expectation-isotonic" },
     { name = "h5py" },
     { name = "huggingface-hub" },
     { name = "matplotlib" },
@@ -732,7 +725,7 @@ dev = [
 requires-dist = [
     { name = "arena-rank", specifier = ">=0.1.1" },
     { name = "arviz", extras = ["bokeh", "h5netcdf", "matplotlib", "plotly"], specifier = ">=1.2.0" },
-    { name = "expectation-isotonic", extras = ["diagnostics"], editable = "." },
+    { name = "expectation-isotonic", editable = "." },
     { name = "h5py", specifier = ">=3.16.0" },
     { name = "huggingface-hub", specifier = ">=1.23.0" },
     { name = "matplotlib", specifier = ">=3.11.0" },

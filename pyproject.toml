@@ -13,11 +13,6 @@ dependencies = [
     "scipy>=1.18.0",
 ]
 
-[project.optional-dependencies]
-diagnostics = [
-    "arviz-base>=1.2.0",
-]
-
 [dependency-groups]
 dev = [
     "ipython>=9.15.0",
