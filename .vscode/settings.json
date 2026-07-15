@@ -22,6 +22,7 @@
         "probas",
         "probkit",
         "probmetrics",
+        "seaborn",
         "tabarena",
         "tabrepo",
         "tqdm"

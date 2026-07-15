@@ -714,6 +714,7 @@ dependencies = [
     { name = "probmetrics", extra = ["dev", "dirichletcal", "extra"] },
     { name = "scikit-learn" },
     { name = "scikit-posthocs" },
+    { name = "seaborn" },
 ]
 
 [package.dev-dependencies]
@@ -734,6 +735,7 @@ requires-dist = [
     { name = "probmetrics", extras = ["dev", "dirichletcal", "extra"], specifier = ">=1.3.0" },
     { name = "scikit-learn", specifier = ">=1.9.0" },
     { name = "scikit-posthocs", specifier = ">=0.14.0" },
+    { name = "seaborn", specifier = ">=0.13.2" },
 ]
 
 [package.metadata.requires-dev]
