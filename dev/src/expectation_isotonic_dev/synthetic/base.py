@@ -1,8 +1,4 @@
-"""Synthetic calibration scenarios with a known ground-truth calibration function.
-
-Useful for testing and visualizing calibrators (e.g. `ExpectationIsotonicRegression`) against a known answer, rather
-than only against held-out real-world data as in `expectation_isotonic_dev.calarena`.
-"""
+"""Core `SyntheticCalibrationScenario` type for defining synthetic calibration scenarios."""
 
 from __future__ import annotations
 

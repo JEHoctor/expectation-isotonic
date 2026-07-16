@@ -7,7 +7,7 @@ import functools
 import numpy as np
 from scipy.special import expit
 
-from expectation_isotonic_dev.synthetic import SyntheticCalibrationScenario
+from expectation_isotonic_dev.synthetic.base import SyntheticCalibrationScenario
 
 
 def _normal_decision_function(n: int, rng: np.random.Generator) -> np.ndarray:
