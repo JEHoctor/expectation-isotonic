@@ -40,6 +40,7 @@ build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 120
+src = ["src", "dev/src"]
 
 [tool.ruff.lint]
 select = ["ALL"]
@@ -53,7 +54,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]  # Ignore unused-import in __init__.py files.
-"tests/*" = [
+"**/tests/*" = [
     "S101",      # Assert statements are allowed in tests.
     "INP001",    # No need to create __init__.py files in the tests/ directory; only pytest runs the tests.
     "C419",      # It's OK to use extra list comprehensions in tests to make the output more informative.
@@ -67,5 +68,5 @@ convention = "google"
 extend-ignore-names = ["X", "unique_X", "X_cal", "X_test"]  # It is typical in scikit-learn code to use X to denote features in a dataset.
 
 [tool.mypy]
-files = ["src", "dev/src", "tests"]
+files = ["src", "dev/src", "tests", "dev/tests"]
 mypy_path = ["src", "dev/src"]
