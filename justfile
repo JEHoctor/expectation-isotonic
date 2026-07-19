@@ -8,9 +8,13 @@ help:
 sync:
     uv sync --all-packages
 
-# Run the test suite
+# Run the test suite (offline; deselects tests marked "network")
 test:
     uv run pytest -vv
+
+# Run tests marked "network" (downloads data from HuggingFace/GitHub)
+test-network:
+    uv run pytest -vv -m network
 
 # Lint with ruff
 lint:

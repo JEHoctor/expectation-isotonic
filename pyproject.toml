@@ -22,7 +22,6 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.15.21",
     "scipy-stubs>=1.18.0.0",
-    "tqdm>=4.68.4",
     "ty>=0.0.58",
 ]
 
@@ -70,3 +69,9 @@ extend-ignore-names = ["X", "unique_X", "X_cal", "X_test"]  # It is typical in s
 [tool.mypy]
 files = ["src", "dev/src", "tests", "dev/tests"]
 mypy_path = ["src", "dev/src"]
+
+[tool.pytest.ini_options]
+markers = [
+    "network: tests that download data over the network (deselected by default; run with `pytest -m network`)",
+]
+addopts = "-m 'not network'"
