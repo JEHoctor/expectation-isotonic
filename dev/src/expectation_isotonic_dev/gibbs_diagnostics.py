@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, cast
 
 import matplotlib.pyplot as plt
-import pacmap  # type: ignore[import-untyped]
+import pacmap
 from sklearn.base import clone
 from sklearn.decomposition import PCA
 
@@ -32,15 +32,15 @@ def fit_with_gibbs_diagnostics(
     *,
     n_chains: int = DEFAULT_N_CHAINS,
 ) -> ExpectationIsotonicRegression:
-    """Clone `estimator`, force array diagnostics, and fit it on `experiment`'s calibration data.
+    """Clone `estimator`, enable Gibbs diagnostics, and fit it on `experiment`'s calibration data.
 
     `estimator` is left untouched; a clone is fit and returned instead. `diagnostics` is always overridden to
-    "array" so that every Gibbs round of every chain is recorded. If `estimator.n_chains` is "auto", it is resolved
+    True so that every Gibbs round of every chain is recorded. If `estimator.n_chains` is "auto", it is resolved
     to `n_chains`, since letting it resolve implicitly would always pick the same fixed count regardless of what's
     useful for visualizing chain mixing. If `estimator.n_chains` is already a concrete number, it is left alone.
 
     Args:
-        estimator (ExpectationIsotonicRegression): An unfitted estimator whose Gibbs sampling behavior to diagnose.
+        estimator (ExpectationIsotonicRegression): An estimator whose Gibbs sampling behavior to diagnose.
         experiment (Experiment): Experiment whose calibration data (`X_cal`, `y_cal`) is fit against.
         n_chains (int, optional): Number of Gibbs chains to use when `estimator.n_chains` is "auto". Defaults to
             `DEFAULT_N_CHAINS`.
@@ -49,23 +49,13 @@ def fit_with_gibbs_diagnostics(
         ExpectationIsotonicRegression: A fitted clone of `estimator`, with `diagnostics_` populated as an array of
             shape (n_chains, gibbs_rounds, n_thresholds).
     """
-    params: dict[str, str | int] = {"diagnostics": "array"}
+    params: dict[str, str | int] = {"diagnostics": True}
     if estimator.n_chains == "auto":
         params["n_chains"] = n_chains
 
     fitted = clone(estimator).set_params(**params)
     fitted.fit(experiment.X_cal, experiment.y_cal)
     return fitted
-
-
-def _reduce_to_2d(states: np.ndarray, *, method: ReductionMethod, random_state: int | None) -> np.ndarray:
-    """Project a (n_draws, n_thresholds) array of Gibbs states down to (n_draws, 2)."""
-    if method == "pca":
-        return PCA(n_components=2, random_state=random_state).fit_transform(states)
-    if method == "pacmap":
-        return pacmap.PaCMAP(n_components=2, random_state=random_state).fit_transform(states)
-    msg = f"Unknown reduction method: {method!r}"
-    raise ValueError(msg)
 
 
 # All six parameters are independent, meaningful plot configuration for this single call site; bundling them into a
@@ -95,13 +85,21 @@ def plot_gibbs_chains(  # noqa: PLR0913
         Axes: The axes the chains were plotted on.
     """
     fitted = fit_with_gibbs_diagnostics(estimator, experiment, n_chains=n_chains)
-    # diagnostics="array" (forced above) always populates diagnostics_ with an ndarray, never a DataTree or None.
+    # diagnostics=True (forced above) always populates diagnostics_ with an ndarray. We cast to indicate it's not None.
     draws = cast("np.ndarray", fitted.diagnostics_)
     actual_n_chains, rounds, n_thresholds = draws.shape
 
-    coords = _reduce_to_2d(
-        draws.reshape(actual_n_chains * rounds, n_thresholds), method=method, random_state=random_state
-    )
+    states = draws.reshape(actual_n_chains * rounds, n_thresholds)
+    if method == "pca":
+        pca = PCA(n_components=2, random_state=random_state).fit(states)
+        coords = pca.transform(states)
+        pct_explained1, pct_explained2 = pca.explained_variance_ratio_[:2] * 100
+    elif method == "pacmap":
+        coords = pacmap.PaCMAP(n_components=2, random_state=random_state).fit_transform(states)
+        pct_explained1, pct_explained2 = None, None
+    else:
+        msg = f"Unknown reduction method: {method!r}"
+        raise ValueError(msg)
     coords = coords.reshape(actual_n_chains, rounds, 2)
 
     if ax is None:
@@ -112,15 +110,15 @@ def plot_gibbs_chains(  # noqa: PLR0913
         ax.plot(
             coords[chain, :, 0],
             coords[chain, :, 1],
-            marker=".",
+            # marker=".",
             linestyle="-",
             alpha=0.5,
             color=cmap(chain % cmap.N),
             label=f"chain {chain}",
         )
 
-    ax.set_xlabel(f"{method} 1")
-    ax.set_ylabel(f"{method} 2")
+    ax.set_xlabel(f"{method} 1{f' ({pct_explained1:.1f}%)' if pct_explained1 is not None else ''}")
+    ax.set_ylabel(f"{method} 2{f' ({pct_explained2:.1f}%)' if pct_explained2 is not None else ''}")
     ax.set_title("Gibbs sampling chains")
     ax.legend()
     return ax
