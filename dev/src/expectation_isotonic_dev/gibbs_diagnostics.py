@@ -110,7 +110,6 @@ def plot_gibbs_chains(  # noqa: PLR0913
         ax.plot(
             coords[chain, :, 0],
             coords[chain, :, 1],
-            # marker=".",
             linestyle="-",
             alpha=0.5,
             color=cmap(chain % cmap.N),
