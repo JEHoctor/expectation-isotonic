@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from numbers import Integral
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self
 
 import numpy as np
+import sklearn.isotonic
+import sklearn.metrics
 
 # RandomState is used as an annotation on ExpectationIsotonicRegression.__init__, so it must be resolvable at
 # runtime, not just under TYPE_CHECKING: sklearn's BaseEstimator._get_param_names() calls inspect.signature(init)
@@ -21,7 +23,6 @@ from sklearn.base import (  # type: ignore[attr-defined]
     TransformerMixin,
     _fit_context,  # ty: ignore[unresolved-import]
 )
-from sklearn.isotonic import check_increasing, isotonic_regression
 from sklearn.utils import check_array, check_consistent_length, check_random_state
 
 # RealNotInt lives in the same private module as Interval/StrOptions and is used the same way throughout sklearn's
@@ -75,7 +76,7 @@ def _check_sample_weight(sample_weight: np.ndarray | float | None, X: np.ndarray
 
 def _make_unique(
     X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Prepare the X, y data for expectation isotonic regression by combining duplicate X values.
 
     This folds in the functionality of sklearn._isotonic._make_unique, which averages y (weighted by sample_weight)
@@ -91,15 +92,18 @@ def _make_unique(
 
     This function assumes that X is ordered, so that duplicates are contiguous.
 
+    The last return value is an indexer that can be used to map short vectors returned from this function to the length
+    of the original X.
+
     Args:
         X (np.ndarray): Independent variable.
         y (np.ndarray): Dependent variable.
         sample_weight (np.ndarray): Sample weights.
 
     Returns:
-        tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]: The unique X values, the weighted-average y
-            at each unique X value, the summed sample weight at each unique X value, the alpha parameters, and the beta
-            parameters.
+        tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]: The unique X values, the
+            weighted-average y at each unique X value, the summed sample weight at each unique X value, the alpha
+            parameters, the beta parameters, and an indexer.
     """
     unique_values = len(np.unique(X))
     n_samples = len(X)
@@ -110,6 +114,7 @@ def _make_unique(
     weight_out = np.empty_like(x_out)
     alpha_out = np.empty_like(x_out)
     beta_out = np.empty_like(x_out)
+    indexer = np.empty(n_samples, dtype=np.min_scalar_type(n_samples - 1))
 
     current_x = X[0]
     current_weighted_y = 0.0
@@ -137,13 +142,52 @@ def _make_unique(
             current_weight += sample_weight[j]
             current_alpha += y[j] * sample_weight[j]
             current_beta += (1.0 - y[j]) * sample_weight[j]
+        indexer[j] = i
 
     x_out[i] = current_x
     weight_out[i] = current_weight
     y_out[i] = current_weighted_y / current_weight
     alpha_out[i] = current_alpha
     beta_out[i] = current_beta
-    return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1]
+    return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1], indexer
+
+
+def isotonic_regression(
+    y: np.ndarray,
+    *,
+    sample_weight: np.ndarray | None = None,
+    y_min: float | None = None,
+    y_max: float | None = None,
+    increasing: bool = True,
+) -> np.ndarray:
+    """Wraps sklearn.isotonic.isotonic_regression with np.asarray for type convenience in our usage."""
+    return np.asarray(
+        sklearn.isotonic.isotonic_regression(
+            y, sample_weight=sample_weight, y_min=y_min, y_max=y_max, increasing=increasing
+        ),
+        dtype=y.dtype,
+    )
+
+
+def log_loss(
+    y_true: np.ndarray,
+    y_proba: np.ndarray,
+    *,
+    normalize: bool = True,
+    sample_weight: np.ndarray | None = None,
+) -> float:
+    """Wraps sklearn.metrics.log_loss to work around sklearn type stubs that would prevent correct usage.
+
+    sklearn deprecated the old y_pred parameter in favor of y_proba. The type stubs are outdated.
+    """
+    return float(
+        sklearn.metrics.log_loss(  # type: ignore[call-arg] # ty:ignore[missing-argument]
+            y_true=y_true,
+            y_proba=y_proba,  # ty:ignore[unknown-argument]
+            normalize=normalize,
+            sample_weight=sample_weight,
+        )
+    )
 
 
 def _precondition(y: np.ndarray, *, increasing: bool, strength: float) -> np.ndarray:
@@ -305,11 +349,6 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self._check_input_data_shape(X)
         X = X.reshape(-1)  # use 1d view
 
-        if self.increasing == "auto":
-            self.increasing_ = check_increasing(X, y)
-        else:
-            self.increasing_ = self.increasing
-
         # If sample_weights is passed, removed zero-weight values and clean
         # order
         sample_weight_ = _check_sample_weight(sample_weight, X, dtype=X.dtype)
@@ -318,29 +357,50 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         order = np.lexsort((y, X))
         X, y, sample_weight_ = X[order], y[order], sample_weight_[order]
-        unique_X, unique_y, unique_sample_weight, unique_alpha, unique_beta = _make_unique(X, y, sample_weight_)
+        unique_X, unique_y, unique_sample_weight, unique_alpha, unique_beta, indexer = _make_unique(
+            X, y, sample_weight_
+        )
 
-        # Use conservative Laplace smoothing to set absolute minimum and maximum.
-        y_min = 1 / (y.shape[0] + 1)
-        y_max = 1 - y_min
-
-        X = unique_X
-        y = cast(
-            "np.ndarray",  # isotonic_regression can return a few different types, but it will match its input.
-            isotonic_regression(
+        if self.increasing == "auto":
+            y_increasing = isotonic_regression(
                 unique_y,
                 sample_weight=unique_sample_weight,
-                y_min=y_min,
-                y_max=y_max,
+                y_min=0.0,
+                y_max=1.0,
+                increasing=True,
+            )
+            y_increasing_loss = log_loss(
+                y_true=y, y_proba=y_increasing[indexer], normalize=False, sample_weight=sample_weight_
+            )
+            y_decreasing = isotonic_regression(
+                unique_y,
+                sample_weight=unique_sample_weight,
+                y_min=0.0,
+                y_max=1.0,
+                increasing=False,
+            )
+            y_decreasing_loss = log_loss(
+                y_true=y, y_proba=y_decreasing[indexer], normalize=False, sample_weight=sample_weight_
+            )
+            self.increasing_ = y_increasing_loss <= y_decreasing_loss
+            y_isotonic = y_increasing if self.increasing_ else y_decreasing
+        else:
+            self.increasing_ = self.increasing
+            y_isotonic = isotonic_regression(
+                unique_y,
+                sample_weight=unique_sample_weight,
+                y_min=0.0,
+                y_max=1.0,
                 increasing=self.increasing_,
-            ),
-        )
+            )
 
         n_chains = self.n_chains if self.n_chains != "auto" else (5 if self.diagnostics else 1)
 
-        y = _precondition(y, increasing=self.increasing_, strength=self.preconditioning_strength)
-        y, self.diagnostics_ = _gibbs(
-            y,
+        y_preconditioned = _precondition(
+            y_isotonic, increasing=self.increasing_, strength=self.preconditioning_strength
+        )
+        y_result, self.diagnostics_ = _gibbs(
+            y_preconditioned,
             unique_alpha,
             unique_beta,
             increasing=self.increasing_,
@@ -350,9 +410,9 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             keep_draws=self.diagnostics,
         )
 
-        self.X_min_, self.X_max_ = np.min(X), np.max(X)
+        self.X_min_, self.X_max_ = np.min(unique_X), np.max(unique_X)
 
-        return X, y
+        return unique_X, y_result
 
     @_fit_context(prefer_skip_nested_validation=True)
     def fit(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None) -> Self:

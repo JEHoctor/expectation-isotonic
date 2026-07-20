@@ -83,13 +83,14 @@ def test_make_unique_truncates_to_actual_bucket_count() -> None:
     assert len(np.unique(X)) == 13
     assert len(np.unique(X)) > 3
 
-    x_out, y_out, weight_out, alpha_out, beta_out = _make_unique(X, y, sample_weight)
+    x_out, y_out, weight_out, alpha_out, beta_out, indexer = _make_unique(X, y, sample_weight)
 
     assert len(x_out) == len(y_out) == len(weight_out) == len(alpha_out) == len(beta_out) == 3
     assert np.all(np.isfinite(alpha_out))
     assert np.all(np.isfinite(beta_out))
     assert np.all(alpha_out >= 1.0)
     assert np.all(beta_out >= 1.0)
+    assert len(indexer) == len(X)
 
 
 def test_fit_handles_float32_near_duplicate_x_without_corruption() -> None:
