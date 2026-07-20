@@ -60,6 +60,42 @@ def test_fit_is_deterministic_given_random_state(data: tuple[np.ndarray, np.ndar
     np.testing.assert_array_equal(model_a.y_thresholds_, model_b.y_thresholds_)
 
 
+def test_increasing_auto_detects_increasing_relationship(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """increasing="auto" should pick increasing_=True for an increasing calibration curve."""
+    X, y = data
+    model = ExpectationIsotonicRegression(random_state=0).fit(X, y)
+    assert model.increasing_ is True
+
+
+def test_increasing_auto_detects_decreasing_relationship(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """increasing="auto" should pick increasing_=False for a decreasing calibration curve."""
+    X, y = data
+    model = ExpectationIsotonicRegression(random_state=0).fit(X[::-1], y)
+    assert model.increasing_ is False
+
+
+def test_increasing_auto_matches_explicit_direction(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """increasing="auto" should agree with the explicit direction on unambiguous data."""
+    X, y = data
+
+    auto_model = ExpectationIsotonicRegression(random_state=0).fit(X, y)
+    explicit_model = ExpectationIsotonicRegression(increasing=True, random_state=0).fit(X, y)
+
+    assert auto_model.increasing_ == explicit_model.increasing_ is True
+    np.testing.assert_array_equal(auto_model.y_thresholds_, explicit_model.y_thresholds_)
+
+
+def test_make_unique_indexer_maps_back_to_original_x() -> None:
+    """The indexer returned by _make_unique should map each original X value to its pooled bucket."""
+    X = np.array([0.1, 0.1, 0.2, 0.2, 0.2, 0.3])
+    y = np.array([1.0, 0.0, 1.0, 1.0, 0.0, 1.0])
+    sample_weight = np.ones_like(X)
+
+    x_out, _, _, _, _, indexer = _make_unique(X, y, sample_weight)
+
+    np.testing.assert_array_equal(x_out[indexer], X)
+
+
 def test_make_unique_truncates_to_actual_bucket_count() -> None:
     """Regression test for the _make_unique truncation bug.
 
