@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from expectation_isotonic.expectation_isotonic_regression import ExpectationIsotonicRegression, _make_unique
+from expectation_isotonic import ExpectationIsotonicRegression, _make_unique
 
 
 @pytest.fixture
