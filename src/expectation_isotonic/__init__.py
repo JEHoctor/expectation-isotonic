@@ -11,7 +11,7 @@ import numpy as np
 # annotation the first time anything touches __annotations__.
 from numpy.random import RandomState  # noqa: TC002
 from scipy import interpolate, optimize
-from scipy.special import betainc, betaincinv
+from scipy.special import betainc, betaincinv, xlogy
 
 # _fit_context is private API, but it is the idiom sklearn's own estimators (and its developer docs) use to wire
 # parameter validation into `fit`. It is missing from the community type stubs we depend on.
@@ -156,6 +156,52 @@ def _make_unique(
     return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1], indexer
 
 
+def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool) -> optimize.OptimizeResult:
+    """Wraps scipy.optimize.isotonic_regression with a defensive clamp of the fitted values to [0, 1].
+
+    scipy's isotonic solution is mathematically guaranteed to lie within [min(y), max(y)] -- and thus, since y here
+    is already validated/clamped to [0, 1] (see fit(), _make_unique) -- within [0, 1]. But PAVA's own running-sum
+    pooling can drift a few ULPs outside that range under floating-point rounding, the same class of issue
+    _make_unique's y_out clamp guards against; scipy itself performs no such clamping. This guards against that
+    rounding. It is unrelated to log_loss's [eps, 1 - eps] clip, which instead handles pools whose true value is
+    legitimately exactly 0 or 1 (see _pool_log_loss, which sidesteps that case differently).
+    """
+    result = optimize.isotonic_regression(y, weights=weights, increasing=increasing)
+    np.clip(result.x, 0.0, 1.0, out=result.x)
+    return result
+
+
+def _pool_log_loss(unique_y: np.ndarray, unique_sample_weight: np.ndarray, blocks: np.ndarray) -> float:
+    """Total (unnormalized) log loss of a pooled isotonic fit, evaluated directly against its own pools.
+
+    Equivalent to log_loss(y_true=y, y_proba=isotonic_result.x[indexer], normalize=False, sample_weight=sample_weight)
+    computed on the original per-sample data (see _make_unique for indexer), but computed directly from the pooled
+    unique_y/unique_sample_weight/blocks, without expanding back to per-sample resolution.
+
+    Each pool's predicted probability is recomputed here as its own weighted-average y (over the blocks[:-1]
+    segments of unique_y/unique_sample_weight), rather than read from the isotonic fit's x. Those are the same
+    quantity mathematically -- that average is exactly what isotonic regression solves for -- but computing it
+    locally makes the boundary cases (a pool that is entirely 0, or entirely 1) land as an *exact* xlogy(0, 0) = 0,
+    rather than depending on two independently-rounded quantities agreeing at the boundary. So a pool can only be
+    "surprised" by its own data when 0 < p < 1, where log() is well-defined -- unlike log_loss, this needs no
+    [eps, 1 - eps] clipping.
+
+    Args:
+        unique_y (np.ndarray): Weighted-average y at each unique X value (see _make_unique).
+        unique_sample_weight (np.ndarray): Summed sample weight at each unique X value (see _make_unique).
+        blocks (np.ndarray): Pool boundary indices from scipy.optimize.isotonic_regression's OptimizeResult, length
+            n_blocks + 1.
+
+    Returns:
+        float: Total (unnormalized) log loss.
+    """
+    pool_weighted_y = np.add.reduceat(unique_y * unique_sample_weight, blocks[:-1])
+    pool_weight = np.add.reduceat(unique_sample_weight, blocks[:-1])
+    p = pool_weighted_y / pool_weight
+    loss = -(xlogy(pool_weighted_y, p) + xlogy(pool_weight - pool_weighted_y, 1.0 - p))
+    return float(np.sum(loss))
+
+
 def log_loss(
     y_true: np.ndarray,
     y_proba: np.ndarray,
@@ -206,6 +252,7 @@ def _precondition(y: np.ndarray, blocks: np.ndarray, *, strength: float) -> np.n
     """
     half_strength = 0.5 * strength
     y_out = y.copy()
+    # blocks holds n_blocks + 1 fence posts (block k spans blocks[k]:blocks[k + 1]), not one entry per block.
     n_blocks = len(blocks) - 1
     values = y[blocks[:-1]]
     for k in range(n_blocks):
@@ -224,7 +271,14 @@ def _sample_truncated_beta(
 ) -> np.ndarray:
     q_low = betainc(alpha, beta, low)
     q_high = betainc(alpha, beta, high)
-    return betaincinv(alpha, beta, rng.uniform(q_low, q_high))
+    sample = betaincinv(alpha, beta, rng.uniform(q_low, q_high))
+    # When alpha/beta are large relative to (high - low), betainc(alpha, beta, high) can saturate to exactly 1.0
+    # (or betainc(..., low) to exactly 0.0) in floating point, even though the true tail probability is merely
+    # very small, not zero. betaincinv at a saturated quantile then answers "where does the *unbounded*
+    # distribution reach this quantile", which can fall far outside [low, high] -- this is confirmed to happen at
+    # realistic alpha/beta magnitudes, not just adversarial ones (see dev/tests/test_truncated_beta_numerics.py).
+    # Clamping here is what keeps _gibbs's monotonicity guarantee intact.
+    return np.clip(sample, low, high)
 
 
 def _gibbs(  # noqa: PLR0913 # ignore too-many-args
@@ -349,26 +403,20 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         order = np.lexsort((y, X))
         X, y, sample_weight_ = X[order], y[order], sample_weight_[order]
-        unique_X, unique_y, unique_sample_weight, unique_alpha, unique_beta, indexer = _make_unique(
+        unique_X, unique_y, unique_sample_weight, unique_alpha, unique_beta, _indexer = _make_unique(
             X, y, sample_weight_
         )
 
         if self.increasing == "auto":
-            increasing_result = optimize.isotonic_regression(unique_y, weights=unique_sample_weight, increasing=True)
-            y_increasing_loss = log_loss(
-                y_true=y, y_proba=increasing_result.x[indexer], normalize=False, sample_weight=sample_weight_
-            )
-            decreasing_result = optimize.isotonic_regression(unique_y, weights=unique_sample_weight, increasing=False)
-            y_decreasing_loss = log_loss(
-                y_true=y, y_proba=decreasing_result.x[indexer], normalize=False, sample_weight=sample_weight_
-            )
+            increasing_result = _isotonic_regression(unique_y, unique_sample_weight, increasing=True)
+            decreasing_result = _isotonic_regression(unique_y, unique_sample_weight, increasing=False)
+            y_increasing_loss = _pool_log_loss(unique_y, unique_sample_weight, increasing_result.blocks)
+            y_decreasing_loss = _pool_log_loss(unique_y, unique_sample_weight, decreasing_result.blocks)
             self.increasing_ = y_increasing_loss <= y_decreasing_loss
             isotonic_result = increasing_result if self.increasing_ else decreasing_result
         else:
             self.increasing_ = self.increasing
-            isotonic_result = optimize.isotonic_regression(
-                unique_y, weights=unique_sample_weight, increasing=self.increasing_
-            )
+            isotonic_result = _isotonic_regression(unique_y, unique_sample_weight, increasing=self.increasing_)
 
         n_chains = self.n_chains if self.n_chains != "auto" else (5 if self.diagnostics else 1)
 
