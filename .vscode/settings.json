@@ -24,6 +24,7 @@
         "miscalibration",
         "multiclass",
         "pacmap",
+        "PAVA",
         "plotly",
         "posthocs",
         "probas",
@@ -36,6 +37,7 @@
         "tqdm",
         "underconfident",
         "xlabel",
+        "xlogy",
         "ylabel"
     ]
 }
