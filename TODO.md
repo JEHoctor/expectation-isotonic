@@ -1,0 +1,29 @@
+# TODO
+
+Roadmap items and known follow-up work for `expectation-isotonic`. Not a changelog — remove items once they land.
+
+## Planned investigations
+
+- **Alternative preconditioning strategies.** `_precondition` (in `src/expectation_isotonic/__init__.py`) currently
+  separates tied pools with a fixed linear-ramp heuristic (`preconditioning_strength`). Consider alternatives and
+  how they affect Gibbs mixing/convergence.
+- **Alternative truncated-beta sampling strategies.** The current inverse-CDF approach
+  (`_sample_truncated_beta`) is numerically fragile: `scipy.special.betainc`'s CDF can saturate to exactly 0.0/1.0
+  at realistic `alpha`/`beta`/interval magnitudes, which can make `betaincinv` return a value outside the intended
+  truncation bounds. A defensive `np.clip` guards against this today, but a more robust sampling algorithm (e.g.
+  log-space computation, rejection sampling) would remove the need for that clamp rather than just contain it. See
+  `dev/tests/test_truncated_beta_numerics.py` for the numerical evidence motivating this.
+- **Formalize data allocation for development vs. comparison.** Establish a clear split between data used while
+  developing/tuning this method and data used to compare it against other calibration methods, so method
+  development doesn't leak into the comparison numbers.
+- **Improve PCA visualizations of Gibbs convergence.** `dev/src/expectation_isotonic_dev/gibbs_diagnostics.py`
+  projects Gibbs chains to 2D to check mixing; add landmarks for the constraint boundary (e.g. the monotonic
+  simplex edge) so it's visible whether chains are exploring near the constraint or well inside the feasible
+  region.
+
+## Smaller deferred cleanups
+
+- `_make_unique`'s `y_out` clamp (`min(max(..., 0.0), 1.0)`) is duplicated at two write sites; could be replaced
+  with a single `np.clip` pass over the trimmed output array at the end.
+- `fit()` rebinds `X, y = self._build_y(...)` to per-threshold arrays under the same names as the original
+  per-sample `X, y`; consider renaming to `X_thresholds, y_thresholds` for clarity.
