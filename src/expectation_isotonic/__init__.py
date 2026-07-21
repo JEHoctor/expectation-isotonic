@@ -337,6 +337,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         "n_chains": [Interval(Integral, 1, None, closed="left"), StrOptions({"auto"})],  # type: ignore[abstract]
         "diagnostics": ["boolean"],
         "increasing": ["boolean", StrOptions({"auto"})],  # type: ignore[abstract]
+        "allow_fractional_y": ["boolean"],
         "out_of_bounds": [StrOptions({"nan", "clip", "raise"})],  # type: ignore[abstract]
         "random_state": ["random_state"],
     }
@@ -349,6 +350,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         *,
         diagnostics: bool = False,
         increasing: bool | Literal["auto"] = "auto",
+        allow_fractional_y: bool = True,
         out_of_bounds: Literal["nan", "clip", "raise"] = "nan",
         random_state: int | RandomState | None = None,
     ) -> None:
@@ -363,6 +365,11 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             diagnostics (bool): Collect diagnostic information during fit. Defaults to False.
             increasing (bool | Literal["auto"]): Whether the relationship between X and y is increasing or
                 decreasing. If "auto", this is inferred from the data. Defaults to "auto".
+            allow_fractional_y (bool): Whether fit() accepts y values strictly between 0 and 1 (probabilistic
+                evidence or a sample-weight-averaged mean of 0/1 samples), in addition to exact 0/1 Bernoulli
+                samples. Values outside [0, 1] are always rejected regardless of this setting. Set to False to
+                require strict binary labels, e.g. to catch upstream bugs that pass probabilities where labels were
+                intended. Defaults to True.
             out_of_bounds (Literal["nan", "clip", "raise"]): Behavior for transform/predict inputs outside the range
                 seen during fit. Defaults to "nan".
             random_state (int | RandomState | None): Controls the randomness of the Gibbs sampler. Defaults to None.
@@ -372,6 +379,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self.n_chains = n_chains
         self.diagnostics = diagnostics
         self.increasing = increasing
+        self.allow_fractional_y = allow_fractional_y
         self.out_of_bounds = out_of_bounds
         self.random_state = random_state
 
@@ -462,6 +470,12 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             msg = (
                 f"y must be within [0, 1] (it represents a Bernoulli sample, a probabilistic estimate of one, or "
                 f"a sample-weight-averaged mean of 0/1 samples); got values in [{y_min}, {y_max}]"
+            )
+            raise ValueError(msg)
+        if not self.allow_fractional_y and np.any((y > 0.0) & (y < 1.0)):
+            msg = (
+                "y contains values strictly between 0 and 1, but allow_fractional_y=False requires exact Bernoulli "
+                "labels (0 or 1); pass allow_fractional_y=True to fit on probabilistic or sample-weight-averaged y"
             )
             raise ValueError(msg)
         check_consistent_length(X, y, sample_weight)

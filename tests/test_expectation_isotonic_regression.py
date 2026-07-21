@@ -113,6 +113,31 @@ def test_fit_rejects_y_outside_unit_interval(y: np.ndarray) -> None:
         ExpectationIsotonicRegression(random_state=0).fit(X, y)
 
 
+def test_allow_fractional_y_false_accepts_exact_binary_labels() -> None:
+    """allow_fractional_y=False should still accept exact 0/1 labels, just not values strictly between them."""
+    X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+    y = np.array([0.0, 0.0, 1.0, 1.0, 1.0])
+
+    model = ExpectationIsotonicRegression(gibbs_rounds=10, n_chains=1, random_state=0, allow_fractional_y=False).fit(
+        X, y
+    )
+
+    assert np.all(np.isfinite(model.y_thresholds_))
+
+
+def test_allow_fractional_y_false_rejects_fractional_labels() -> None:
+    """allow_fractional_y=False should raise a clear ValueError for y strictly between 0 and 1.
+
+    This is opt-in strictness for catching upstream bugs (e.g. probabilities passed where labels were intended);
+    the default, allow_fractional_y=True, permits fractional y (see test_fit_accepts_fractional_y_in_open_unit_interval).
+    """
+    X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+    y = np.array([0.0, 0.3, 0.5, 0.7, 1.0])
+
+    with pytest.raises(ValueError, match="allow_fractional_y=False"):
+        ExpectationIsotonicRegression(random_state=0, allow_fractional_y=False).fit(X, y)
+
+
 def test_make_unique_indexer_maps_back_to_original_x() -> None:
     """The indexer returned by _make_unique should map each original X value to its pooled bucket."""
     X = np.array([0.1, 0.1, 0.2, 0.2, 0.2, 0.3])
