@@ -85,6 +85,34 @@ def test_increasing_auto_matches_explicit_direction(data: tuple[np.ndarray, np.n
     np.testing.assert_array_equal(auto_model.y_thresholds_, explicit_model.y_thresholds_)
 
 
+def test_fit_accepts_fractional_y_in_open_unit_interval() -> None:
+    """increasing="auto" should handle probabilistic/averaged y in (0, 1), not just {0, 1} labels.
+
+    Regression test: sklearn.metrics.log_loss treats y_true as a classification label and rejects continuous
+    values, so the "auto" direction-detection branch used to raise "Unknown label type" for soft labels.
+    """
+    X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+    y = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
+
+    model = ExpectationIsotonicRegression(gibbs_rounds=10, n_chains=1, random_state=0).fit(X, y)
+
+    assert model.increasing_ is True
+    assert np.all(np.isfinite(model.y_thresholds_))
+
+
+@pytest.mark.parametrize("y", [np.array([-0.5, 0.3, 0.5, 0.7, 0.9]), np.array([0.1, 0.3, 0.5, 0.7, 1.5])])
+def test_fit_rejects_y_outside_unit_interval(y: np.ndarray) -> None:
+    """Out-of-[0, 1] y should raise a clear ValueError from up-front validation in fit().
+
+    Without up-front validation, this fails deep inside Gibbs sampling (or silently produces a bogus fit) once
+    truncated-beta shape parameters go invalid.
+    """
+    X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+
+    with pytest.raises(ValueError, match=r"y must be within \[0, 1\]"):
+        ExpectationIsotonicRegression(random_state=0).fit(X, y)
+
+
 def test_make_unique_indexer_maps_back_to_original_x() -> None:
     """The indexer returned by _make_unique should map each original X value to its pooled bucket."""
     X = np.array([0.1, 0.1, 0.2, 0.2, 0.2, 0.3])

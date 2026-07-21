@@ -4,15 +4,13 @@ from numbers import Integral
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self
 
 import numpy as np
-import sklearn.isotonic
-import sklearn.metrics
 
 # RandomState is used as an annotation on ExpectationIsotonicRegression.__init__, so it must be resolvable at
 # runtime, not just under TYPE_CHECKING: sklearn's BaseEstimator._get_param_names() calls inspect.signature(init)
 # on every fit()/get_params() call, and Python 3.14's lazy-annotation machinery (PEP 649) evaluates every
 # annotation the first time anything touches __annotations__.
 from numpy.random import RandomState  # noqa: TC002
-from scipy import interpolate
+from scipy import interpolate, optimize
 from scipy.special import betainc, betaincinv
 
 # _fit_context is private API, but it is the idiom sklearn's own estimators (and its developer docs) use to wire
@@ -92,6 +90,11 @@ def _make_unique(
 
     This function assumes that X is ordered, so that duplicates are contiguous.
 
+    y_out is clamped to [0, 1] at each write: it is a weighted average of y values already validated (by the caller)
+    to lie in [0, 1] with positive weights, so it is mathematically guaranteed to stay in range, but the incremental
+    running sums used to compute it can drift a few ULPs outside [0, 1] under floating-point rounding. This is a
+    guard against that rounding, not a substitute for range-validating y.
+
     The last return value is an indexer that can be used to map short vectors returned from this function to the length
     of the original X.
 
@@ -107,13 +110,14 @@ def _make_unique(
     """
     unique_values = len(np.unique(X))
     n_samples = len(X)
-    dtype = X.dtype
+    x_dtype = X.dtype
+    value_dtype = y.dtype
 
-    x_out = np.empty(unique_values, dtype=dtype)
-    y_out = np.empty_like(x_out)
-    weight_out = np.empty_like(x_out)
-    alpha_out = np.empty_like(x_out)
-    beta_out = np.empty_like(x_out)
+    x_out = np.empty(unique_values, dtype=x_dtype)
+    y_out = np.empty(unique_values, dtype=value_dtype)
+    weight_out = np.empty(unique_values, dtype=value_dtype)
+    alpha_out = np.empty(unique_values, dtype=value_dtype)
+    beta_out = np.empty(unique_values, dtype=value_dtype)
     indexer = np.empty(n_samples, dtype=np.min_scalar_type(n_samples - 1))
 
     current_x = X[0]
@@ -122,13 +126,13 @@ def _make_unique(
     current_alpha = 1.0
     current_beta = 1.0
     i = 0
-    eps = np.finfo(dtype).resolution
+    eps = np.finfo(x_dtype).resolution
     for j in range(n_samples):
         x = X[j]
         if x - current_x >= eps:
             x_out[i] = current_x
             weight_out[i] = current_weight
-            y_out[i] = current_weighted_y / current_weight
+            y_out[i] = min(max(current_weighted_y / current_weight, 0.0), 1.0)
             alpha_out[i] = current_alpha
             beta_out[i] = current_beta
             i += 1
@@ -146,27 +150,10 @@ def _make_unique(
 
     x_out[i] = current_x
     weight_out[i] = current_weight
-    y_out[i] = current_weighted_y / current_weight
+    y_out[i] = min(max(current_weighted_y / current_weight, 0.0), 1.0)
     alpha_out[i] = current_alpha
     beta_out[i] = current_beta
     return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1], indexer
-
-
-def isotonic_regression(
-    y: np.ndarray,
-    *,
-    sample_weight: np.ndarray | None = None,
-    y_min: float | None = None,
-    y_max: float | None = None,
-    increasing: bool = True,
-) -> np.ndarray:
-    """Wraps sklearn.isotonic.isotonic_regression with np.asarray for type convenience in our usage."""
-    return np.asarray(
-        sklearn.isotonic.isotonic_regression(
-            y, sample_weight=sample_weight, y_min=y_min, y_max=y_max, increasing=increasing
-        ),
-        dtype=y.dtype,
-    )
 
 
 def log_loss(
@@ -176,54 +163,59 @@ def log_loss(
     normalize: bool = True,
     sample_weight: np.ndarray | None = None,
 ) -> float:
-    """Wraps sklearn.metrics.log_loss to work around sklearn type stubs that would prevent correct usage.
+    """Binary cross-entropy, computed directly from its defining formula.
 
-    sklearn deprecated the old y_pred parameter in favor of y_proba. The type stubs are outdated.
+    Unlike sklearn.metrics.log_loss, y_true here may be any probability in [0, 1], not just a class label in
+    {0, 1}. sklearn's log_loss is built for (multiclass) classification, where y_true identifies a class, so it
+    can't accept fractional ground truth. In the binary case, log loss extends naturally to a fractional y_true: it
+    is defined for that case by the same formula, -(y_true * log(y_proba) + (1 - y_true) * log(1 - y_proba)), and
+    such fractional y_true arises naturally here as sample-weight-averaged Bernoulli evidence (see _make_unique).
+
+    y_proba is clipped to [eps, 1 - eps], where eps is the machine epsilon for y_proba's dtype, to avoid -inf from
+    log(0).
     """
-    return float(
-        sklearn.metrics.log_loss(  # type: ignore[call-arg] # ty:ignore[missing-argument]
-            y_true=y_true,
-            y_proba=y_proba,  # ty:ignore[unknown-argument]
-            normalize=normalize,
-            sample_weight=sample_weight,
-        )
-    )
+    eps = np.finfo(y_proba.dtype).eps
+    y_proba_clipped = np.clip(y_proba, eps, 1.0 - eps)
+    loss = -(y_true * np.log(y_proba_clipped) + (1.0 - y_true) * np.log1p(-y_proba_clipped))
+    if sample_weight is not None:
+        loss = loss * sample_weight
+        total_weight = np.sum(sample_weight)
+    else:
+        total_weight = float(len(loss))
+    total_loss = np.sum(loss)
+    return float(total_loss / total_weight) if normalize else float(total_loss)
 
 
-def _precondition(y: np.ndarray, *, increasing: bool, strength: float) -> np.ndarray:
+def _precondition(y: np.ndarray, blocks: np.ndarray, *, strength: float) -> np.ndarray:
     """Convert flat runs to increasing runs to separate the parameters off the constraints.
 
     The strength of the preconditioning is the fraction of each jump in the input that is removed. A value of 2/3
-    means that 1/3 of each jump is goes into the slope of the pool on the left, 1/3 into the pool on the right, and
-    1/3 remains.
+    means that 1/3 of each jump goes into the slope of the pool on the left, 1/3 into the pool on the right, and 1/3
+    remains.
+
+    blocks gives the pool boundaries directly (as returned by scipy.optimize.isotonic_regression's OptimizeResult),
+    so this no longer needs to rediscover flat runs itself by scanning y for jumps.
 
     Args:
         y (np.ndarray): Dependent variable.
-        increasing (bool): Whether the relationship is increasing or decreasing.
+        blocks (np.ndarray): Pool boundary indices, length n_blocks + 1; block k spans y[blocks[k]:blocks[k + 1]].
         strength (float): The strength of the preconditioning. Must be between 0 and 1.
 
     Returns:
         np.ndarray: The preconditioned y.
     """
     half_strength = 0.5 * strength
-    n_samples = len(y)
     y_out = y.copy()
-    old_y = y[0]
-    current_y = y[0]
-    block_start_i = 0
-    eps = np.finfo(y.dtype).resolution
-    orientation = 1.0 if increasing else -1.0
-    for j in range(n_samples):
-        if orientation * (y[j] - current_y) >= eps:
-            new_y = y[j]
-            y_out[block_start_i:j] += np.linspace(
-                (old_y - current_y) * half_strength, (new_y - current_y) * half_strength, j - block_start_i
-            )
-            old_y = current_y
-            current_y = new_y
-            block_start_i = j
-    new_y = y[-1]
-    y_out[block_start_i:] += np.linspace((old_y - current_y) / 3, (new_y - current_y) / 3, n_samples - block_start_i)
+    n_blocks = len(blocks) - 1
+    values = y[blocks[:-1]]
+    for k in range(n_blocks):
+        start, end = blocks[k], blocks[k + 1]
+        current = values[k]
+        old = values[k - 1] if k > 0 else current
+        new = values[k + 1] if k < n_blocks - 1 else current
+        left = (old - current) * half_strength
+        right = (new - current) * half_strength
+        y_out[start:end] += np.linspace(left, right, end - start)
     return y_out
 
 
@@ -351,7 +343,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         # If sample_weights is passed, removed zero-weight values and clean
         # order
-        sample_weight_ = _check_sample_weight(sample_weight, X, dtype=X.dtype)
+        sample_weight_ = _check_sample_weight(sample_weight, X, dtype=np.dtype(np.float64))
         mask = sample_weight_ > 0
         X, y, sample_weight_ = X[mask], y[mask], sample_weight_[mask]
 
@@ -362,42 +354,26 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         )
 
         if self.increasing == "auto":
-            y_increasing = isotonic_regression(
-                unique_y,
-                sample_weight=unique_sample_weight,
-                y_min=0.0,
-                y_max=1.0,
-                increasing=True,
-            )
+            increasing_result = optimize.isotonic_regression(unique_y, weights=unique_sample_weight, increasing=True)
             y_increasing_loss = log_loss(
-                y_true=y, y_proba=y_increasing[indexer], normalize=False, sample_weight=sample_weight_
+                y_true=y, y_proba=increasing_result.x[indexer], normalize=False, sample_weight=sample_weight_
             )
-            y_decreasing = isotonic_regression(
-                unique_y,
-                sample_weight=unique_sample_weight,
-                y_min=0.0,
-                y_max=1.0,
-                increasing=False,
-            )
+            decreasing_result = optimize.isotonic_regression(unique_y, weights=unique_sample_weight, increasing=False)
             y_decreasing_loss = log_loss(
-                y_true=y, y_proba=y_decreasing[indexer], normalize=False, sample_weight=sample_weight_
+                y_true=y, y_proba=decreasing_result.x[indexer], normalize=False, sample_weight=sample_weight_
             )
             self.increasing_ = y_increasing_loss <= y_decreasing_loss
-            y_isotonic = y_increasing if self.increasing_ else y_decreasing
+            isotonic_result = increasing_result if self.increasing_ else decreasing_result
         else:
             self.increasing_ = self.increasing
-            y_isotonic = isotonic_regression(
-                unique_y,
-                sample_weight=unique_sample_weight,
-                y_min=0.0,
-                y_max=1.0,
-                increasing=self.increasing_,
+            isotonic_result = optimize.isotonic_regression(
+                unique_y, weights=unique_sample_weight, increasing=self.increasing_
             )
 
         n_chains = self.n_chains if self.n_chains != "auto" else (5 if self.diagnostics else 1)
 
         y_preconditioned = _precondition(
-            y_isotonic, increasing=self.increasing_, strength=self.preconditioning_strength
+            isotonic_result.x, isotonic_result.blocks, strength=self.preconditioning_strength
         )
         y_result, self.diagnostics_ = _gibbs(
             y_preconditioned,
@@ -412,7 +388,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         self.X_min_, self.X_max_ = np.min(unique_X), np.max(unique_X)
 
-        return unique_X, y_result
+        return unique_X, y_result.astype(X.dtype)
 
     @_fit_context(prefer_skip_nested_validation=True)
     def fit(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None) -> Self:
@@ -420,7 +396,8 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         Args:
             X (np.ndarray): Training data.
-            y (np.ndarray): Training target.
+            y (np.ndarray): Training target. Must lie in [0, 1]: an exact Bernoulli sample (0 or 1), a probabilistic
+                estimate of one, or a sample-weight-averaged mean of 0/1 samples (see _make_unique).
             sample_weight (np.ndarray | None, optional): Weights. If set to None, all weights are set to 1. Defaults
                 to None.
 
@@ -428,7 +405,17 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             Self: Fitted model.
         """
         X = check_array(X, input_name="X", dtype=[np.float64, np.float32], accept_sparse=False, ensure_2d=False)
-        y = check_array(y, input_name="y", dtype=X.dtype.type, accept_sparse=False, ensure_2d=False)
+        # y is validated/computed in float64 independent of X's dtype: the truncated-beta Gibbs sampling this
+        # feeds into (_sample_truncated_beta) loses meaningful resolution near 0/1 in float32. X's dtype is left
+        # alone, since X only participates via ordering and eps-tolerant deduplication in _make_unique.
+        y = check_array(y, input_name="y", dtype=np.float64, accept_sparse=False, ensure_2d=False)
+        y_min, y_max = float(np.min(y)), float(np.max(y))
+        if y_min < 0.0 or y_max > 1.0:
+            msg = (
+                f"y must be within [0, 1] (it represents a Bernoulli sample, a probabilistic estimate of one, or "
+                f"a sample-weight-averaged mean of 0/1 samples); got values in [{y_min}, {y_max}]"
+            )
+            raise ValueError(msg)
         check_consistent_length(X, y, sample_weight)
         rng = check_random_state(self.random_state)
 
