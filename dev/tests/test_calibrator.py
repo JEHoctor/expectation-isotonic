@@ -6,10 +6,9 @@ import numpy as np
 import pytest
 from probmetrics.calibrators import MulticlassOneVsOneCalibrator, MulticlassOneVsRestCalibrator
 from sklearn.base import clone
-from sklearn.exceptions import NotFittedError
 
-from expectation_isotonic import ExpectationIsotonicRegression
-from expectation_isotonic_dev.calibrator import ExpectationIsotonicRegressionCalibrator
+from expectation_isotonic_dev.calibrator import EIRCalibrator
+from expectation_isotonic_dev.dev_eir import DevEIR
 from expectation_isotonic_dev.synthetic.cases import OVERCONFIDENT_PROBABILITY, UNDERCONFIDENT_PROBABILITY
 
 if TYPE_CHECKING:
@@ -28,7 +27,7 @@ def _to_probs(scores: np.ndarray) -> np.ndarray:
 
 def test_fit_predict_proba_returns_valid_probabilities(binary_experiment: Experiment) -> None:
     """predict_proba should return a valid probability distribution over both classes."""
-    cal = ExpectationIsotonicRegressionCalibrator(ExpectationIsotonicRegression(gibbs_rounds=100, random_state=0))
+    cal = EIRCalibrator(DevEIR(gibbs_rounds=100, random_state=0))
     cal.fit(_to_probs(binary_experiment.X_cal), binary_experiment.y_cal)
 
     proba = cal.predict_proba(_to_probs(binary_experiment.X_test))
@@ -42,7 +41,7 @@ def test_fit_predict_proba_returns_valid_probabilities(binary_experiment: Experi
 def test_calibration_improves_on_overconfident_scenario() -> None:
     """On a known overconfident calibration curve, calibrated probabilities should be closer to ground truth."""
     experiment = OVERCONFIDENT_PROBABILITY.generate(n_cal=2000, n_test=500, random_state=0)
-    cal = ExpectationIsotonicRegressionCalibrator(ExpectationIsotonicRegression(gibbs_rounds=200, random_state=0))
+    cal = EIRCalibrator(DevEIR(gibbs_rounds=200, random_state=0))
     cal.fit(_to_probs(experiment.X_cal), experiment.y_cal)
 
     true_p = OVERCONFIDENT_PROBABILITY.calibration_function(experiment.X_test)
@@ -54,15 +53,13 @@ def test_calibration_improves_on_overconfident_scenario() -> None:
     assert calibrated_error < raw_error
 
 
-def test_get_arviz_returns_posterior_group_with_expected_shape(binary_experiment: Experiment) -> None:
-    """get_arviz() should expose the raw Gibbs draws as an ArviZ DataTree with (chain, draw, y_point) dims."""
+def test_fitted_eir_attribute_exposes_get_arviz(binary_experiment: Experiment) -> None:
+    """Diagnostics aren't re-exposed on the wrapper; the fitted `eir_` attribute's own get_arviz() should work."""
     gibbs_rounds = 50
-    cal = ExpectationIsotonicRegressionCalibrator(
-        ExpectationIsotonicRegression(gibbs_rounds=gibbs_rounds, random_state=0)
-    )
+    cal = EIRCalibrator(DevEIR(gibbs_rounds=gibbs_rounds, random_state=0))
     cal.fit(_to_probs(binary_experiment.X_cal), binary_experiment.y_cal)
 
-    datatree = cal.get_arviz()
+    datatree = cal.eir_.get_arviz()
 
     y_thresholds = datatree["posterior"]["y_thresholds"]
     assert set(y_thresholds.dims) == {"chain", "draw", "y_point"}
@@ -70,17 +67,10 @@ def test_get_arviz_returns_posterior_group_with_expected_shape(binary_experiment
     np.testing.assert_array_equal(y_thresholds.coords["y_point"].values, cal.eir_.X_thresholds_)
 
 
-def test_get_arviz_before_fit_raises() -> None:
-    """get_arviz() should raise a clear error if called before fitting, not an AttributeError from a missing name."""
-    cal = ExpectationIsotonicRegressionCalibrator(ExpectationIsotonicRegression())
-    with pytest.raises(NotFittedError):
-        cal.get_arviz()
-
-
 def test_clone_round_trips_unfitted_eir_parameter() -> None:
     """sklearn.base.clone() must reproduce the original, unfitted eir parameter (required for OvR/OvO wrapping)."""
-    eir = ExpectationIsotonicRegression(gibbs_rounds=42, random_state=1)
-    cal = ExpectationIsotonicRegressionCalibrator(eir)
+    eir = DevEIR(gibbs_rounds=42, random_state=1)
+    cal = EIRCalibrator(eir)
     cal.fit(_to_probs(np.array([0.1, 0.5, 0.9])), np.array([0, 1, 1]))
 
     cloned = clone(cal)
@@ -97,9 +87,7 @@ def test_multiclass_one_vs_rest_composition() -> None:
     x_probs = rng.dirichlet(np.ones(n_classes), size=n_samples)
     y = rng.integers(0, n_classes, size=n_samples)
 
-    ovr = MulticlassOneVsRestCalibrator(
-        ExpectationIsotonicRegressionCalibrator(ExpectationIsotonicRegression(gibbs_rounds=50, random_state=0))
-    )
+    ovr = MulticlassOneVsRestCalibrator(EIRCalibrator(DevEIR(gibbs_rounds=50, random_state=0)))
     ovr.fit(x_probs, y)
     proba = ovr.predict_proba(x_probs)
 
@@ -115,9 +103,7 @@ def test_multiclass_one_vs_one_composition() -> None:
     x_probs = rng.dirichlet(np.ones(n_classes), size=n_samples)
     y = rng.integers(0, n_classes, size=n_samples)
 
-    ovo = MulticlassOneVsOneCalibrator(
-        ExpectationIsotonicRegressionCalibrator(ExpectationIsotonicRegression(gibbs_rounds=50, random_state=0))
-    )
+    ovo = MulticlassOneVsOneCalibrator(EIRCalibrator(DevEIR(gibbs_rounds=50, random_state=0)))
     ovo.fit(x_probs, y)
     proba = ovo.predict_proba(x_probs)
 

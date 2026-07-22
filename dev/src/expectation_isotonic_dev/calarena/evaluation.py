@@ -18,10 +18,10 @@ from probmetrics.metrics import Metrics
 from probmetrics.utils import expand_binary_probs
 from tqdm import tqdm
 
-from expectation_isotonic import ExpectationIsotonicRegression
 from expectation_isotonic_dev.calarena.data import load_experiment, load_experiments_table
 from expectation_isotonic_dev.calarena.results import fetch_published_results
-from expectation_isotonic_dev.calibrator import ExpectationIsotonicRegressionCalibrator
+from expectation_isotonic_dev.calibrator import EIRCalibrator
+from expectation_isotonic_dev.dev_eir import DevEIR
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -94,9 +94,9 @@ def validate_against_calarena(benchmark: Benchmark = "cv-binary") -> pl.DataFram
     joins the results against CalArena's published CSVs for those two calibrators on `(dataset, model)` -- the max
     absolute metric difference should be ~0 for `"Base-model"` and near-0 for `"Isotonic"` (modulo library-version
     drift), which validates that data loading and metric computation reproduce CalArena's own numbers. It then runs
-    `ExpectationIsotonicRegression`, wrapped for multiclass with both `MulticlassOneVsRestCalibrator` ("EIR-ovr")
-    and `MulticlassOneVsOneCalibrator` ("EIR-ovo") when `benchmark` is a multiclass benchmark, so its performance can
-    be read off directly alongside CalArena's already-published per-method columns for the other ~18/19 methods,
+    `DevEIR`, wrapped for multiclass with both `MulticlassOneVsRestCalibrator` ("EIR-ovr") and
+    `MulticlassOneVsOneCalibrator` ("EIR-ovo") when `benchmark` is a multiclass benchmark, so its performance can be
+    read off directly alongside CalArena's already-published per-method columns for the other ~18/19 methods,
     without recomputing them.
 
     Args:
@@ -116,14 +116,10 @@ def validate_against_calarena(benchmark: Benchmark = "cv-binary") -> pl.DataFram
         "Isotonic": lambda: SklearnCalibrator(method="isotonic", cv="prefit"),
     }
     if is_multiclass:
-        calibrators["EIR-ovr"] = lambda: MulticlassOneVsRestCalibrator(
-            ExpectationIsotonicRegressionCalibrator(ExpectationIsotonicRegression())
-        )
-        calibrators["EIR-ovo"] = lambda: MulticlassOneVsOneCalibrator(
-            ExpectationIsotonicRegressionCalibrator(ExpectationIsotonicRegression())
-        )
+        calibrators["EIR-ovr"] = lambda: MulticlassOneVsRestCalibrator(EIRCalibrator(DevEIR()))
+        calibrators["EIR-ovo"] = lambda: MulticlassOneVsOneCalibrator(EIRCalibrator(DevEIR()))
     else:
-        calibrators["EIR"] = lambda: ExpectationIsotonicRegressionCalibrator(ExpectationIsotonicRegression())
+        calibrators["EIR"] = lambda: EIRCalibrator(DevEIR())
 
     results = run_calibrators_on_benchmark(benchmark, calibrators, metric_names)
 
