@@ -138,17 +138,6 @@ def test_allow_fractional_y_false_rejects_fractional_labels() -> None:
         ExpectationIsotonicRegression(random_state=0, allow_fractional_y=False).fit(X, y)
 
 
-def test_make_unique_indexer_maps_back_to_original_x() -> None:
-    """The indexer returned by _make_unique should map each original X value to its pooled bucket."""
-    X = np.array([0.1, 0.1, 0.2, 0.2, 0.2, 0.3])
-    y = np.array([1.0, 0.0, 1.0, 1.0, 0.0, 1.0])
-    sample_weight = np.ones_like(X)
-
-    x_out, _, _, _, _, indexer = _make_unique(X, y, sample_weight)
-
-    np.testing.assert_array_equal(x_out[indexer], X)
-
-
 def test_make_unique_truncates_to_actual_bucket_count() -> None:
     """Regression test for the _make_unique truncation bug.
 
@@ -172,14 +161,13 @@ def test_make_unique_truncates_to_actual_bucket_count() -> None:
     assert len(np.unique(X)) == 13
     assert len(np.unique(X)) > 3
 
-    x_out, y_out, weight_out, alpha_out, beta_out, indexer = _make_unique(X, y, sample_weight)
+    x_out, y_out, weight_out, alpha_out, beta_out = _make_unique(X, y, sample_weight)
 
     assert len(x_out) == len(y_out) == len(weight_out) == len(alpha_out) == len(beta_out) == 3
     assert np.all(np.isfinite(alpha_out))
     assert np.all(np.isfinite(beta_out))
     assert np.all(alpha_out >= 1.0)
     assert np.all(beta_out >= 1.0)
-    assert len(indexer) == len(X)
 
 
 def test_fit_handles_float32_near_duplicate_x_without_corruption() -> None:

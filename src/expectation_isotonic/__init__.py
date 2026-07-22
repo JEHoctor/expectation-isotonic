@@ -74,7 +74,7 @@ def _check_sample_weight(sample_weight: np.ndarray | float | None, X: np.ndarray
 
 def _make_unique(
     X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Prepare the X, y data for expectation isotonic regression by combining duplicate X values.
 
     This folds in the functionality of sklearn._isotonic._make_unique, which averages y (weighted by sample_weight)
@@ -95,18 +95,15 @@ def _make_unique(
     running sums used to compute it can drift a few ULPs outside [0, 1] under floating-point rounding. This is a
     guard against that rounding, not a substitute for range-validating y.
 
-    The last return value is an indexer that can be used to map short vectors returned from this function to the length
-    of the original X.
-
     Args:
         X (np.ndarray): Independent variable.
         y (np.ndarray): Dependent variable.
         sample_weight (np.ndarray): Sample weights.
 
     Returns:
-        tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]: The unique X values, the
+        tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]: The unique X values, the
             weighted-average y at each unique X value, the summed sample weight at each unique X value, the alpha
-            parameters, the beta parameters, and an indexer.
+            parameters, and the beta parameters.
     """
     unique_values = len(np.unique(X))
     n_samples = len(X)
@@ -118,7 +115,6 @@ def _make_unique(
     weight_out = np.empty(unique_values, dtype=value_dtype)
     alpha_out = np.empty(unique_values, dtype=value_dtype)
     beta_out = np.empty(unique_values, dtype=value_dtype)
-    indexer = np.empty(n_samples, dtype=np.min_scalar_type(n_samples - 1))
 
     current_x = X[0]
     current_weighted_y = 0.0
@@ -146,14 +142,13 @@ def _make_unique(
             current_weight += sample_weight[j]
             current_alpha += y[j] * sample_weight[j]
             current_beta += (1.0 - y[j]) * sample_weight[j]
-        indexer[j] = i
 
     x_out[i] = current_x
     weight_out[i] = current_weight
     y_out[i] = min(max(current_weighted_y / current_weight, 0.0), 1.0)
     alpha_out[i] = current_alpha
     beta_out[i] = current_beta
-    return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1], indexer
+    return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1]
 
 
 def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool) -> optimize.OptimizeResult:
@@ -411,9 +406,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         order = np.lexsort((y, X))
         X, y, sample_weight_ = X[order], y[order], sample_weight_[order]
-        unique_X, unique_y, unique_sample_weight, unique_alpha, unique_beta, _indexer = _make_unique(
-            X, y, sample_weight_
-        )
+        unique_X, unique_y, unique_sample_weight, unique_alpha, unique_beta = _make_unique(X, y, sample_weight_)
 
         if self.increasing == "auto":
             increasing_result = _isotonic_regression(unique_y, unique_sample_weight, increasing=True)
