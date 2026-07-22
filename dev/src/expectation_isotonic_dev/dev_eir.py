@@ -14,7 +14,7 @@ from numpy.random import RandomState  # noqa: TC002
 from sklearn.decomposition import PCA
 from sklearn.utils.validation import check_is_fitted
 
-from expectation_isotonic import ExpectationIsotonicRegression, GibbsDiagnostics
+from expectation_isotonic import ExpectationIsotonicRegression, GibbsDiagnostics, PreconditioningMethod
 
 if TYPE_CHECKING:
     import numpy as np
@@ -73,6 +73,7 @@ class DevEIR(ExpectationIsotonicRegression):
         gibbs_rounds: int = 1_000,
         n_chains: int | Literal["auto"] = "auto",
         *,
+        preconditioning_method: Literal["linear"] | PreconditioningMethod = "linear",
         diagnostics: bool = True,
         increasing: bool | Literal["auto"] = "auto",
         allow_fractional_y: bool = False,
@@ -88,6 +89,8 @@ class DevEIR(ExpectationIsotonicRegression):
             preconditioning_strength (float): See `ExpectationIsotonicRegression.__init__`. Defaults to 2/3.
             gibbs_rounds (int): See `ExpectationIsotonicRegression.__init__`. Defaults to 1_000.
             n_chains (int | Literal["auto"]): See `ExpectationIsotonicRegression.__init__`. Defaults to "auto".
+            preconditioning_method (Literal["linear"] | PreconditioningMethod): See
+                `ExpectationIsotonicRegression.__init__`. Defaults to "linear".
             diagnostics (bool): See `ExpectationIsotonicRegression.__init__`. Defaults to True.
             increasing (bool | Literal["auto"]): See `ExpectationIsotonicRegression.__init__`. Defaults to "auto".
             allow_fractional_y (bool): See `ExpectationIsotonicRegression.__init__`. Defaults to False.
@@ -100,6 +103,7 @@ class DevEIR(ExpectationIsotonicRegression):
             preconditioning_strength=preconditioning_strength,
             gibbs_rounds=gibbs_rounds,
             n_chains=n_chains,
+            preconditioning_method=preconditioning_method,
             diagnostics=diagnostics,
             increasing=increasing,
             allow_fractional_y=allow_fractional_y,
