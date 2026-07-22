@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from numbers import Integral
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self
@@ -40,7 +41,7 @@ if TYPE_CHECKING:
     # from the community type stubs we depend on.
     from sklearn.utils._tags import Tags  # type: ignore[attr-defined]  # ty: ignore[unresolved-import]
 
-__all__ = ["ExpectationIsotonicRegression", "GibbsDiagnostics"]
+__all__ = ["ExpectationIsotonicRegression", "GibbsDiagnostics", "PreconditioningContext", "PreconditioningMethod"]
 
 
 def _check_sample_weight(sample_weight: np.ndarray | float | None, X: np.ndarray, dtype: np.dtype) -> np.ndarray:
@@ -231,6 +232,46 @@ def _precondition(y: np.ndarray, blocks: np.ndarray, *, strength: float) -> np.n
     return y_out
 
 
+@dataclass(frozen=True)
+class PreconditioningContext:
+    """Everything a preconditioning method needs to turn a pooled isotonic solution into a Gibbs sampling seed.
+
+    See docs/preconditioning.md for why preconditioning exists and the design space around it.
+
+    Attributes:
+        isotonic_result (optimize.OptimizeResult): The pooled isotonic regression solution, at unique-X
+            resolution (`x` and `blocks`; see `_isotonic_regression`).
+        unique_y (np.ndarray): Weighted-average y at each unique X value (see `_make_unique`).
+        unique_sample_weight (np.ndarray): Summed sample weight at each unique X value (see `_make_unique`).
+        increasing (bool): The monotonic direction the isotonic solution -- and any preconditioned output --
+            must respect.
+    """
+
+    isotonic_result: optimize.OptimizeResult
+    unique_y: np.ndarray
+    unique_sample_weight: np.ndarray
+    increasing: bool
+
+
+PreconditioningMethod = Callable[[PreconditioningContext], np.ndarray]
+
+
+def _linear_preconditioning_method(*, strength: float) -> PreconditioningMethod:
+    """Build the default "linear" preconditioning method (see `_precondition`), bound to a fixed strength.
+
+    Args:
+        strength (float): See `_precondition`.
+
+    Returns:
+        PreconditioningMethod: A callable following the `PreconditioningMethod` protocol.
+    """
+
+    def method(context: PreconditioningContext) -> np.ndarray:
+        return _precondition(context.isotonic_result.x, context.isotonic_result.blocks, strength=strength)
+
+    return method
+
+
 def _sample_truncated_beta(
     alpha: np.ndarray, beta: np.ndarray, low: np.ndarray, high: np.ndarray, rng: RandomState
 ) -> np.ndarray:
@@ -293,7 +334,7 @@ class GibbsDiagnostics:
     Attributes:
         draws (np.ndarray): Raw Gibbs draws, shape (n_chains, gibbs_rounds, n_thresholds).
         isotonic_result (optimize.OptimizeResult): The pooled isotonic regression solution (at `X_thresholds_`
-            resolution) that preconditioning and Gibbs sampling were derived from; see `_precondition`.
+            resolution) that preconditioning and Gibbs sampling were derived from; see `PreconditioningContext`.
         preconditioned_y (np.ndarray): `isotonic_result`'s solution after preconditioning, i.e. the state each
             Gibbs chain was seeded from.
     """
@@ -315,6 +356,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
     # mistakenly leave __str__ abstract on their shared base class, so mypy thinks they can't be instantiated.
     _parameter_constraints: ClassVar[dict] = {
         "preconditioning_strength": [Interval(RealNotInt, 0.0, 1.0, closed="both")],  # type: ignore[abstract]
+        "preconditioning_method": [StrOptions({"linear"}), callable],  # type: ignore[abstract]
         "gibbs_rounds": [Interval(Integral, 0, None, closed="left")],  # type: ignore[abstract]
         "n_chains": [Interval(Integral, 1, None, closed="left"), StrOptions({"auto"})],  # type: ignore[abstract]
         "diagnostics": ["boolean"],
@@ -330,6 +372,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         gibbs_rounds: int = 1_000,
         n_chains: int | Literal["auto"] = "auto",
         *,
+        preconditioning_method: Literal["linear"] | PreconditioningMethod = "linear",
         diagnostics: bool = False,
         increasing: bool | Literal["auto"] = "auto",
         allow_fractional_y: bool = True,
@@ -340,10 +383,17 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         Args:
             preconditioning_strength (float): Fraction of each jump in the input removed by preconditioning before
-                Gibbs sampling. Must be between 0 and 1. Defaults to 2/3.
+                Gibbs sampling. Must be between 0 and 1. Only consulted when `preconditioning_method="linear"`.
+                Defaults to 2/3.
             gibbs_rounds (int): Number of Gibbs sampling rounds per chain. Defaults to 1_000.
             n_chains (int | Literal["auto"]): Number of Gibbs sampling chains. If "auto", uses 1 chain when
                 diagnostics is "none", otherwise 5. Defaults to "auto".
+            preconditioning_method (Literal["linear"] | PreconditioningMethod): How to turn the pooled isotonic
+                solution into the state Gibbs sampling starts from. "linear" is the built-in fixed-strength ramp
+                (see `_precondition`, sized by `preconditioning_strength`). Alternatively, pass a callable
+                following the `PreconditioningMethod` protocol -- `Callable[[PreconditioningContext], np.ndarray]`
+                -- to define and test a different strategy without subclassing; see `docs/preconditioning.md`.
+                Defaults to "linear".
             diagnostics (bool): Collect Gibbs sampling diagnostics during fit, exposed as `diagnostics_`
                 (`GibbsDiagnostics | None`). Defaults to False.
             increasing (bool | Literal["auto"]): Whether the relationship between X and y is increasing or
@@ -360,6 +410,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self.preconditioning_strength = preconditioning_strength
         self.gibbs_rounds = gibbs_rounds
         self.n_chains = n_chains
+        self.preconditioning_method = preconditioning_method
         self.diagnostics = diagnostics
         self.increasing = increasing
         self.allow_fractional_y = allow_fractional_y
@@ -409,9 +460,18 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         n_chains = self.n_chains if self.n_chains != "auto" else (5 if self.diagnostics else 1)
 
-        y_preconditioned = _precondition(
-            isotonic_result.x, isotonic_result.blocks, strength=self.preconditioning_strength
+        preconditioning_method = (
+            _linear_preconditioning_method(strength=self.preconditioning_strength)
+            if self.preconditioning_method == "linear"
+            else self.preconditioning_method
         )
+        preconditioning_context = PreconditioningContext(
+            isotonic_result=isotonic_result,
+            unique_y=unique_y,
+            unique_sample_weight=unique_sample_weight,
+            increasing=self.increasing_,
+        )
+        y_preconditioned = preconditioning_method(preconditioning_context)
         y_result, draws = _gibbs(
             y_preconditioned,
             unique_alpha,

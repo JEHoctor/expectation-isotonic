@@ -1,7 +1,24 @@
+from typing import Literal
+
 import numpy as np
 import pytest
 
-from expectation_isotonic import ExpectationIsotonicRegression, _make_unique
+from expectation_isotonic import (
+    ExpectationIsotonicRegression,
+    PreconditioningContext,
+    PreconditioningMethod,
+    _make_unique,
+)
+
+
+def _identity_preconditioning_method(context: PreconditioningContext) -> np.ndarray:
+    """A trivial preconditioning method for testing: don't precondition at all."""
+    return context.isotonic_result.x.copy()
+
+
+# preconditioning_method values to check against the shared contract in test_preconditioning_method_produces_a_valid_gibbs_seed.
+# New methods (see docs/preconditioning.md) should be added here.
+PRECONDITIONING_METHODS_UNDER_TEST = {"linear": "linear", "identity": _identity_preconditioning_method}
 
 
 @pytest.fixture
@@ -59,6 +76,39 @@ def test_diagnostics_includes_isotonic_result_and_preconditioned_y(data: tuple[n
     n_thresholds = len(model.X_thresholds_)
     assert model.diagnostics_.isotonic_result.x.shape == (n_thresholds,)
     assert model.diagnostics_.preconditioned_y.shape == (n_thresholds,)
+
+
+@pytest.mark.parametrize(
+    "preconditioning_method", PRECONDITIONING_METHODS_UNDER_TEST.values(), ids=PRECONDITIONING_METHODS_UNDER_TEST.keys()
+)
+def test_preconditioning_method_produces_a_valid_gibbs_seed(
+    data: tuple[np.ndarray, np.ndarray], preconditioning_method: Literal["linear"] | PreconditioningMethod
+) -> None:
+    """Any preconditioning method must return values in [0, 1], shaped and ordered like the isotonic solution.
+
+    This is the contract _gibbs()/_sample_truncated_beta() rely on: violating it can give adjacent truncated-beta
+    draws a low > high interval, which is undefined. New preconditioning methods (see docs/preconditioning.md)
+    should be added to PRECONDITIONING_METHODS_UNDER_TEST to run through this check.
+    """
+    X, y = data
+    model = ExpectationIsotonicRegression(
+        preconditioning_method=preconditioning_method, diagnostics=True, gibbs_rounds=5, random_state=0
+    ).fit(X, y)
+    preconditioned_y = model.diagnostics_.preconditioned_y
+
+    assert preconditioned_y.shape == model.diagnostics_.isotonic_result.x.shape
+    assert np.all((preconditioned_y >= 0.0) & (preconditioned_y <= 1.0))
+    diffs = np.diff(preconditioned_y)
+    assert np.all(diffs >= 0) if model.increasing_ else np.all(diffs <= 0)
+
+
+def test_custom_preconditioning_method_is_invoked(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """A callable preconditioning_method should be used in place of the built-in "linear" method."""
+    X, y = data
+    model = ExpectationIsotonicRegression(
+        preconditioning_method=_identity_preconditioning_method, diagnostics=True, gibbs_rounds=5, random_state=0
+    ).fit(X, y)
+    np.testing.assert_array_equal(model.diagnostics_.preconditioned_y, model.diagnostics_.isotonic_result.x)
 
 
 def test_fit_is_deterministic_given_random_state(data: tuple[np.ndarray, np.ndarray]) -> None:
