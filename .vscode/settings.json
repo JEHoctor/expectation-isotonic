@@ -12,6 +12,7 @@
         "calarena",
         "datatree",
         "dirichletcal",
+        "elementwise",
         "expit",
         "finfo",
         "huggingface",
