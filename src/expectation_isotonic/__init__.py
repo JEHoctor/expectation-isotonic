@@ -158,8 +158,7 @@ def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool
     is already validated/clamped to [0, 1] (see fit(), _make_unique) -- within [0, 1]. But PAVA's own running-sum
     pooling can drift a few ULPs outside that range under floating-point rounding, the same class of issue
     _make_unique's y_out clamp guards against; scipy itself performs no such clamping. This guards against that
-    rounding. It is unrelated to log_loss's [eps, 1 - eps] clip, which instead handles pools whose true value is
-    legitimately exactly 0 or 1 (see _pool_log_loss, which sidesteps that case differently).
+    rounding.
     """
     result = optimize.isotonic_regression(y, weights=weights, increasing=increasing)
     np.clip(result.x, 0.0, 1.0, out=result.x)
@@ -169,8 +168,8 @@ def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool
 def _pool_log_loss(unique_y: np.ndarray, unique_sample_weight: np.ndarray, blocks: np.ndarray) -> float:
     """Total (unnormalized) log loss of a pooled isotonic fit, evaluated directly against its own pools.
 
-    Equivalent to log_loss(y_true=y, y_proba=isotonic_result.x[indexer], normalize=False, sample_weight=sample_weight)
-    computed on the original per-sample data (see _make_unique for indexer), but computed directly from the pooled
+    Equivalent to binary cross-entropy -(y_true * log(p) + (1 - y_true) * log(1 - p)), summed over the original
+    per-sample data with p read from the isotonic fit at each sample's pool, but computed directly from the pooled
     unique_y/unique_sample_weight/blocks, without expanding back to per-sample resolution.
 
     Each pool's predicted probability is recomputed here as its own weighted-average y (over the blocks[:-1]
@@ -178,8 +177,8 @@ def _pool_log_loss(unique_y: np.ndarray, unique_sample_weight: np.ndarray, block
     quantity mathematically -- that average is exactly what isotonic regression solves for -- but computing it
     locally makes the boundary cases (a pool that is entirely 0, or entirely 1) land as an *exact* xlogy(0, 0) = 0,
     rather than depending on two independently-rounded quantities agreeing at the boundary. So a pool can only be
-    "surprised" by its own data when 0 < p < 1, where log() is well-defined -- unlike log_loss, this needs no
-    [eps, 1 - eps] clipping.
+    "surprised" by its own data when 0 < p < 1, where log() is well-defined -- unlike a naive elementwise log loss,
+    this needs no [eps, 1 - eps] clipping.
 
     Args:
         unique_y (np.ndarray): Weighted-average y at each unique X value (see _make_unique).
@@ -195,36 +194,6 @@ def _pool_log_loss(unique_y: np.ndarray, unique_sample_weight: np.ndarray, block
     p = pool_weighted_y / pool_weight
     loss = -(xlogy(pool_weighted_y, p) + xlogy(pool_weight - pool_weighted_y, 1.0 - p))
     return float(np.sum(loss))
-
-
-def log_loss(
-    y_true: np.ndarray,
-    y_proba: np.ndarray,
-    *,
-    normalize: bool = True,
-    sample_weight: np.ndarray | None = None,
-) -> float:
-    """Binary cross-entropy, computed directly from its defining formula.
-
-    Unlike sklearn.metrics.log_loss, y_true here may be any probability in [0, 1], not just a class label in
-    {0, 1}. sklearn's log_loss is built for (multiclass) classification, where y_true identifies a class, so it
-    can't accept fractional ground truth. In the binary case, log loss extends naturally to a fractional y_true: it
-    is defined for that case by the same formula, -(y_true * log(y_proba) + (1 - y_true) * log(1 - y_proba)), and
-    such fractional y_true arises naturally here as sample-weight-averaged Bernoulli evidence (see _make_unique).
-
-    y_proba is clipped to [eps, 1 - eps], where eps is the machine epsilon for y_proba's dtype, to avoid -inf from
-    log(0).
-    """
-    eps = np.finfo(y_proba.dtype).eps
-    y_proba_clipped = np.clip(y_proba, eps, 1.0 - eps)
-    loss = -(y_true * np.log(y_proba_clipped) + (1.0 - y_true) * np.log1p(-y_proba_clipped))
-    if sample_weight is not None:
-        loss = loss * sample_weight
-        total_weight = np.sum(sample_weight)
-    else:
-        total_weight = float(len(loss))
-    total_loss = np.sum(loss)
-    return float(total_loss / total_weight) if normalize else float(total_loss)
 
 
 def _precondition(y: np.ndarray, blocks: np.ndarray, *, strength: float) -> np.ndarray:
