@@ -5,6 +5,7 @@ import matplotlib as mpl
 mpl.use("Agg")  # headless backend; must be set before pyplot is imported (e.g. via expectation_isotonic_dev.dev_eir)
 
 import numpy as np
+import plotly.graph_objects as go
 import pytest
 from matplotlib.axes import Axes
 from sklearn.exceptions import NotFittedError
@@ -125,3 +126,70 @@ def test_plot_gibbs_chains_pacmap_without_diagnostics_raises(data: tuple[np.ndar
     model = DevEIR(diagnostics=False, random_state=0).fit(X, y)
     with pytest.raises(ValueError, match="diagnostics"):
         model.plot_gibbs_chains_pacmap()
+
+
+def test_plot_gibbs_chains_pca_3d_returns_figure(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """plot_gibbs_chains_pca_3d() should work directly on an already-fitted model, with no separate fitting step."""
+    X, y = data
+    model = DevEIR(gibbs_rounds=10, random_state=0).fit(X, y)
+
+    fig = model.plot_gibbs_chains_pca_3d(random_state=0)
+
+    assert isinstance(fig, go.Figure)
+
+
+def test_plot_gibbs_chains_pca_3d_without_diagnostics_raises(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """plot_gibbs_chains_pca_3d() should raise a clear error if diagnostics=False was used at fit time."""
+    X, y = data
+    model = DevEIR(diagnostics=False, random_state=0).fit(X, y)
+    with pytest.raises(ValueError, match="diagnostics"):
+        model.plot_gibbs_chains_pca_3d()
+
+
+def test_plot_gibbs_chains_pca_density_returns_axes(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """plot_gibbs_chains_pca_density() should work directly on an already-fitted model."""
+    X, y = data
+    model = DevEIR(gibbs_rounds=10, random_state=0).fit(X, y)
+
+    ax = model.plot_gibbs_chains_pca_density(random_state=0)
+
+    assert isinstance(ax, Axes)
+
+
+def test_plot_gibbs_chains_pca_density_without_diagnostics_raises(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """plot_gibbs_chains_pca_density() should raise a clear error if diagnostics=False was used at fit time."""
+    X, y = data
+    model = DevEIR(diagnostics=False, random_state=0).fit(X, y)
+    with pytest.raises(ValueError, match="diagnostics"):
+        model.plot_gibbs_chains_pca_density()
+
+
+def test_plot_gibbs_chains_pca_depth_returns_axes(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """plot_gibbs_chains_pca_depth() should work directly on an already-fitted model."""
+    X, y = data
+    model = DevEIR(gibbs_rounds=10, random_state=0).fit(X, y)
+
+    ax = model.plot_gibbs_chains_pca_depth(random_state=0)
+
+    assert isinstance(ax, Axes)
+
+
+def test_plot_gibbs_chains_pca_depth_without_diagnostics_raises(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """plot_gibbs_chains_pca_depth() should raise a clear error if diagnostics=False was used at fit time."""
+    X, y = data
+    model = DevEIR(diagnostics=False, random_state=0).fit(X, y)
+    with pytest.raises(ValueError, match="diagnostics"):
+        model.plot_gibbs_chains_pca_depth()
+
+
+def test_plot_gibbs_chains_pca_marks_chain_and_overall_means(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """plot_gibbs_chains_pca() should overlay an "overall mean" marker, distinguishing it from the chain lines."""
+    X, y = data
+    model = DevEIR(gibbs_rounds=10, n_chains=3, random_state=0).fit(X, y)
+
+    ax = model.plot_gibbs_chains_pca(random_state=0)
+
+    labels = [text.get_text() for text in ax.get_legend().get_texts()]
+    assert "overall mean" in labels
+    # 3 chain lines + 3 chain-mean markers + 1 overall-mean marker.
+    assert len(ax.collections) + len(ax.lines) >= 3 + 3 + 1

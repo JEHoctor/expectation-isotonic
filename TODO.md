@@ -17,10 +17,11 @@ Roadmap items and known follow-up work for `expectation-isotonic`. Not a changel
 - **Formalize data allocation for development vs. comparison.** Establish a clear split between data used while
   developing/tuning this method and data used to compare it against other calibration methods, so method
   development doesn't leak into the comparison numbers.
-- **Improve PCA visualizations of Gibbs convergence.** `DevEIR.plot_gibbs_chains_pca` in
-  `dev/src/expectation_isotonic_dev/dev_eir.py` projects Gibbs chains to 2D to check mixing; add landmarks for the
-  constraint boundary (e.g. the monotonic simplex edge) so it's visible whether chains are exploring near the
-  constraint or well inside the feasible region.
+- **Add constraint-boundary landmarks to the PCA Gibbs visualizations.** `DevEIR.plot_gibbs_chains_pca` and its
+  variants (`_pca_3d`, `_pca_density`, `_pca_depth`) in `dev/src/expectation_isotonic_dev/dev_eir.py` project
+  Gibbs chains into PCA space to check mixing, but don't mark the constraint boundary (e.g. the monotonic
+  simplex edge) itself, so it isn't visible whether chains are exploring near the constraint or well inside the
+  feasible region.
 
 ## Smaller deferred cleanups
 
