@@ -6,7 +6,8 @@ Roadmap items and known follow-up work for `expectation-isotonic`. Not a changel
 
 - **Alternative preconditioning strategies.** `_precondition` (in `src/expectation_isotonic/__init__.py`) currently
   separates tied pools with a fixed linear-ramp heuristic (`preconditioning_strength`). Consider alternatives and
-  how they affect Gibbs mixing/convergence.
+  how they affect Gibbs mixing/convergence. See `docs/preconditioning.md` for the design write-up and a
+  gradient-informed candidate that isn't implemented yet.
 - **Alternative truncated-beta sampling strategies.** The current inverse-CDF approach
   (`_sample_truncated_beta`) is numerically fragile: `scipy.special.betainc`'s CDF can saturate to exactly 0.0/1.0
   at realistic `alpha`/`beta`/interval magnitudes, which can make `betaincinv` return a value outside the intended
