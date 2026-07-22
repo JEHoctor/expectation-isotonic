@@ -28,7 +28,7 @@ def test_diagnostics_defaults_to_true(data: tuple[np.ndarray, np.ndarray]) -> No
     X, y = data
     model = DevEIR(gibbs_rounds=10, random_state=0).fit(X, y)
     assert model.diagnostics_ is not None
-    assert model.diagnostics_.shape == (5, 10, len(model.X_thresholds_))
+    assert model.diagnostics_.draws.shape == (5, 10, len(model.X_thresholds_))
 
 
 def test_out_of_bounds_defaults_to_clip(data: tuple[np.ndarray, np.ndarray]) -> None:

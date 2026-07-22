@@ -14,7 +14,7 @@ from numpy.random import RandomState  # noqa: TC002
 from sklearn.decomposition import PCA
 from sklearn.utils.validation import check_is_fitted
 
-from expectation_isotonic import ExpectationIsotonicRegression
+from expectation_isotonic import ExpectationIsotonicRegression, GibbsDiagnostics
 
 if TYPE_CHECKING:
     import numpy as np
@@ -107,14 +107,14 @@ class DevEIR(ExpectationIsotonicRegression):
             random_state=random_state,
         )
 
-    def _require_diagnostics(self) -> np.ndarray:
+    def _require_diagnostics(self) -> GibbsDiagnostics:
         """Check that Gibbs diagnostics were recorded at fit time, and return them.
 
         Returns:
-            np.ndarray: The raw Gibbs draws, shape (n_chains, gibbs_rounds, n_thresholds).
+            GibbsDiagnostics: The recorded Gibbs sampling diagnostics.
 
         Raises:
-            ValueError: If `diagnostics=False` was used at fit time, so no draws were recorded.
+            ValueError: If `diagnostics=False` was used at fit time, so no diagnostics were recorded.
         """
         check_is_fitted(self, "diagnostics_")
         if self.diagnostics_ is None:
@@ -134,7 +134,7 @@ class DevEIR(ExpectationIsotonicRegression):
         """
         diagnostics = self._require_diagnostics()
         return from_dict(
-            {"posterior": {"y_thresholds": diagnostics}},
+            {"posterior": {"y_thresholds": diagnostics.draws}},
             dims={"y_thresholds": ["y_point"]},
             coords={"y_point": self.X_thresholds_},
         )
@@ -158,7 +158,7 @@ class DevEIR(ExpectationIsotonicRegression):
         Raises:
             ValueError: If `diagnostics=False` was used at fit time, so no draws were recorded.
         """
-        draws = self._require_diagnostics()
+        draws = self._require_diagnostics().draws
         actual_n_chains, rounds, n_thresholds = draws.shape
         states = draws.reshape(actual_n_chains * rounds, n_thresholds)
 
@@ -188,7 +188,7 @@ class DevEIR(ExpectationIsotonicRegression):
         Raises:
             ValueError: If `diagnostics=False` was used at fit time, so no draws were recorded.
         """
-        draws = self._require_diagnostics()
+        draws = self._require_diagnostics().draws
         actual_n_chains, rounds, n_thresholds = draws.shape
         states = draws.reshape(actual_n_chains * rounds, n_thresholds)
 

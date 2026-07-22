@@ -42,14 +42,23 @@ def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
     model = ExpectationIsotonicRegression(diagnostics=True, n_chains=n_chains, gibbs_rounds=rounds, random_state=0).fit(
         X, y
     )
-    assert model.diagnostics_.shape == (n_chains, rounds, len(model.X_thresholds_))
+    assert model.diagnostics_.draws.shape == (n_chains, rounds, len(model.X_thresholds_))
 
 
 def test_diagnostics_auto_n_chains_defaults_to_five(data: tuple[np.ndarray, np.ndarray]) -> None:
     """n_chains="auto" should resolve to 5 chains once diagnostics are requested."""
     X, y = data
     model = ExpectationIsotonicRegression(diagnostics=True, gibbs_rounds=10, random_state=0).fit(X, y)
-    assert model.diagnostics_.shape[0] == 5
+    assert model.diagnostics_.draws.shape[0] == 5
+
+
+def test_diagnostics_includes_isotonic_result_and_preconditioned_y(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """diagnostics=True should also record the isotonic solution and its preconditioned form."""
+    X, y = data
+    model = ExpectationIsotonicRegression(diagnostics=True, gibbs_rounds=10, random_state=0).fit(X, y)
+    n_thresholds = len(model.X_thresholds_)
+    assert model.diagnostics_.isotonic_result.x.shape == (n_thresholds,)
+    assert model.diagnostics_.preconditioned_y.shape == (n_thresholds,)
 
 
 def test_fit_is_deterministic_given_random_state(data: tuple[np.ndarray, np.ndarray]) -> None:

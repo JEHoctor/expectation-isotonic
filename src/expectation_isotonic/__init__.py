@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from numbers import Integral
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self
 
@@ -39,7 +40,7 @@ if TYPE_CHECKING:
     # from the community type stubs we depend on.
     from sklearn.utils._tags import Tags  # type: ignore[attr-defined]  # ty: ignore[unresolved-import]
 
-__all__ = ["ExpectationIsotonicRegression"]
+__all__ = ["ExpectationIsotonicRegression", "GibbsDiagnostics"]
 
 
 def _check_sample_weight(sample_weight: np.ndarray | float | None, X: np.ndarray, dtype: np.dtype) -> np.ndarray:
@@ -285,6 +286,23 @@ def _gibbs(  # noqa: PLR0913 # ignore too-many-args
     return total / (rounds * n_chains), draws
 
 
+@dataclass
+class GibbsDiagnostics:
+    """Diagnostic information collected during a `diagnostics=True` fit.
+
+    Attributes:
+        draws (np.ndarray): Raw Gibbs draws, shape (n_chains, gibbs_rounds, n_thresholds).
+        isotonic_result (optimize.OptimizeResult): The pooled isotonic regression solution (at `X_thresholds_`
+            resolution) that preconditioning and Gibbs sampling were derived from; see `_precondition`.
+        preconditioned_y (np.ndarray): `isotonic_result`'s solution after preconditioning, i.e. the state each
+            Gibbs chain was seeded from.
+    """
+
+    draws: np.ndarray
+    isotonic_result: optimize.OptimizeResult
+    preconditioned_y: np.ndarray
+
+
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
     """Isotonic regression that models the full posterior of a monotonic Bernoulli calibration curve.
 
@@ -326,7 +344,8 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             gibbs_rounds (int): Number of Gibbs sampling rounds per chain. Defaults to 1_000.
             n_chains (int | Literal["auto"]): Number of Gibbs sampling chains. If "auto", uses 1 chain when
                 diagnostics is "none", otherwise 5. Defaults to "auto".
-            diagnostics (bool): Collect diagnostic information during fit. Defaults to False.
+            diagnostics (bool): Collect Gibbs sampling diagnostics during fit, exposed as `diagnostics_`
+                (`GibbsDiagnostics | None`). Defaults to False.
             increasing (bool | Literal["auto"]): Whether the relationship between X and y is increasing or
                 decreasing. If "auto", this is inferred from the data. Defaults to "auto".
             allow_fractional_y (bool): Whether fit() accepts y values strictly between 0 and 1 (probabilistic
@@ -393,7 +412,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         y_preconditioned = _precondition(
             isotonic_result.x, isotonic_result.blocks, strength=self.preconditioning_strength
         )
-        y_result, self.diagnostics_ = _gibbs(
+        y_result, draws = _gibbs(
             y_preconditioned,
             unique_alpha,
             unique_beta,
@@ -402,6 +421,11 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             n_chains=n_chains,
             rng=rng,
             keep_draws=self.diagnostics,
+        )
+        self.diagnostics_ = (
+            GibbsDiagnostics(draws=draws, isotonic_result=isotonic_result, preconditioned_y=y_preconditioned)
+            if draws is not None
+            else None
         )
 
         self.X_min_, self.X_max_ = np.min(unique_X), np.max(unique_X)
