@@ -18,11 +18,13 @@
         "huggingface",
         "imagenet",
         "interp",
+        "ipynb",
         "ipywidgets",
         "kuiper",
         "lexsort",
         "linestyle",
         "logloss",
+        "MCMC",
         "mcse",
         "miscalibration",
         "multiclass",
@@ -35,7 +37,9 @@
         "probkit",
         "probmetrics",
         "pytestmark",
+        "qcut",
         "rhat",
+        "scatterplot",
         "seaborn",
         "tabarena",
         "tabrepo",
@@ -43,6 +47,8 @@
         "underconfident",
         "xlabel",
         "xlogy",
-        "ylabel"
+        "xscale",
+        "ylabel",
+        "yscale"
     ]
 }

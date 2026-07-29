@@ -59,6 +59,9 @@ ignore = [
     "C419",      # It's OK to use extra list comprehensions in tests to make the output more informative.
     "PLR2004",   # There are going to be some magic values in the tests. It's OK.
 ]
+"notebooks/*.ipynb" = [  # In notebooks:
+    "T201",      # Allow print statements.
+]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
