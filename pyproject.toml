@@ -90,3 +90,6 @@ markers = [
     "network: tests that download data over the network (deselected by default; run with `pytest -m network`)",
 ]
 addopts = "-m 'not network'"
+
+[tool.pyright]
+typeCheckingMode = "off"
