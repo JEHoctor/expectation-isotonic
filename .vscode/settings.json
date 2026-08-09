@@ -16,6 +16,7 @@
         "dirichletcal",
         "edgecolors",
         "elementwise",
+        "entr",
         "expit",
         "finfo",
         "huggingface",
