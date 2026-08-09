@@ -13,7 +13,7 @@ import numpy as np
 # annotation the first time anything touches __annotations__.
 from numpy.random import RandomState  # noqa: TC002
 from scipy import interpolate, optimize
-from scipy.special import betainc, betaincinv, xlogy
+from scipy.special import betainc, betaincinv, entr
 
 # _fit_context is private API, but it is the idiom sklearn's own estimators (and its developer docs) use to wire
 # parameter validation into `fit`. It is missing from the community type stubs we depend on.
@@ -167,35 +167,35 @@ def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool
     return result
 
 
-def _pool_log_loss(unique_y: np.ndarray, unique_sample_weight: np.ndarray, blocks: np.ndarray) -> float:
+def _pool_log_loss(result: optimize.OptimizeResult) -> float:
     """Total (unnormalized) log loss of a pooled isotonic fit, evaluated directly against its own pools.
 
     Equivalent to binary cross-entropy -(y_true * log(p) + (1 - y_true) * log(1 - p)), summed over the original
-    per-sample data with p read from the isotonic fit at each sample's pool, but computed directly from the pooled
-    unique_y/unique_sample_weight/blocks, without expanding back to per-sample resolution.
+    per-sample data with p read from the isotonic fit at each sample's pool, but computed directly from the fit's own
+    pools, without expanding back to per-sample resolution.
 
-    Each pool's predicted probability is recomputed here as its own weighted-average y (over the blocks[:-1]
-    segments of unique_y/unique_sample_weight), rather than read from the isotonic fit's x. Those are the same
-    quantity mathematically -- that average is exactly what isotonic regression solves for -- but computing it
-    locally makes the boundary cases (a pool that is entirely 0, or entirely 1) land as an *exact* xlogy(0, 0) = 0,
-    rather than depending on two independently-rounded quantities agreeing at the boundary. So a pool can only be
-    "surprised" by its own data when 0 < p < 1, where log() is well-defined -- unlike a naive elementwise log loss,
-    this needs no [eps, 1 - eps] clipping.
+    A pool scored against its own data is scored against its own mean, so its contribution is just the pool's weight
+    times the binary entropy of its probability -- which is what this computes. Both boundary cases (a pool that is
+    entirely 0, or entirely 1) therefore land as an *exact* entr(0) = 0: a pool can only be "surprised" by its own
+    data when 0 < p < 1, where log() is well-defined, so unlike a naive elementwise log loss this needs no
+    [eps, 1 - eps] clipping. Each term is also non-negative by construction, so rounding cannot sum to a
+    (meaningless) negative total.
+
+    The pool probabilities and weights are read straight off the OptimizeResult -- PAVA already computed both while
+    solving, so there is nothing to recompute here.
 
     Args:
-        unique_y (np.ndarray): Weighted-average y at each unique X value (see _make_unique).
-        unique_sample_weight (np.ndarray): Summed sample weight at each unique X value (see _make_unique).
-        blocks (np.ndarray): Pool boundary indices from scipy.optimize.isotonic_regression's OptimizeResult, length
-            n_blocks + 1.
+        result (optimize.OptimizeResult): An isotonic fit *from _isotonic_regression*, not from
+            scipy.optimize.isotonic_regression directly. This reads p from result.x rather than deriving it, so that
+            function's clamp of x to [0, 1] is load-bearing: an unclamped p of 1 + 1ulp would give entr(-1ulp) = nan.
 
     Returns:
         float: Total (unnormalized) log loss.
     """
-    pool_weighted_y = np.add.reduceat(unique_y * unique_sample_weight, blocks[:-1])
-    pool_weight = np.add.reduceat(unique_sample_weight, blocks[:-1])
-    p = pool_weighted_y / pool_weight
-    loss = -(xlogy(pool_weighted_y, p) + xlogy(pool_weight - pool_weighted_y, 1.0 - p))
-    return float(np.sum(loss))
+    # result.blocks holds n_blocks + 1 fence posts, so x[blocks[:-1]] takes each pool's probability once; the
+    # per-pool weights in result.weights already line up with it.
+    p = result.x[result.blocks[:-1]]
+    return float(np.sum(result.weights * (entr(p) + entr(1.0 - p))))
 
 
 def _precondition(y: np.ndarray, blocks: np.ndarray, *, strength: float) -> np.ndarray:
@@ -450,8 +450,8 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         if self.increasing == "auto":
             increasing_result = _isotonic_regression(unique_y, unique_sample_weight, increasing=True)
             decreasing_result = _isotonic_regression(unique_y, unique_sample_weight, increasing=False)
-            y_increasing_loss = _pool_log_loss(unique_y, unique_sample_weight, increasing_result.blocks)
-            y_decreasing_loss = _pool_log_loss(unique_y, unique_sample_weight, decreasing_result.blocks)
+            y_increasing_loss = _pool_log_loss(increasing_result)
+            y_decreasing_loss = _pool_log_loss(decreasing_result)
             self.increasing_ = y_increasing_loss <= y_decreasing_loss
             isotonic_result = increasing_result if self.increasing_ else decreasing_result
         else:
