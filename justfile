@@ -10,11 +10,11 @@ sync:
 
 # Run the test suite (offline; deselects tests marked "network")
 test:
-    uv run pytest -vv
+    uv run pytest -vv --cov=src/ --cov=dev/src/ --cov-report=term tests/ dev/tests/
 
 # Run tests marked "network" (downloads data from HuggingFace/GitHub)
 test-network:
-    uv run pytest -vv -m network
+    uv run pytest -vv -m network --cov=dev/src/ --cov-report=term dev/tests/
 
 # Lint with ruff
 lint:
