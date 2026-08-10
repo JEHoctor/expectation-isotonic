@@ -6,8 +6,13 @@ than only against held-out real-world data as in `expectation_isotonic_dev.calar
 
 from __future__ import annotations
 
-from expectation_isotonic_dev.synthetic.base import CalibrationTargetKind, SyntheticCalibrationScenario
+from expectation_isotonic_dev.synthetic.base import (
+    CalibrationTargetKind,
+    SyntheticCalibrationScenario,
+    x_value_collapse,
+)
 from expectation_isotonic_dev.synthetic.cases import (
+    DUPLICATE_X_PROBABILITY,
     OVERCONFIDENT_DECISION_FUNCTION,
     OVERCONFIDENT_PROBABILITY,
     SHARP_DECISION_BOUNDARY,
@@ -16,6 +21,7 @@ from expectation_isotonic_dev.synthetic.cases import (
 )
 
 __all__ = [
+    "DUPLICATE_X_PROBABILITY",
     "OVERCONFIDENT_DECISION_FUNCTION",
     "OVERCONFIDENT_PROBABILITY",
     "SHARP_DECISION_BOUNDARY",
@@ -23,4 +29,5 @@ __all__ = [
     "WELL_CALIBRATED_LOGISTIC",
     "CalibrationTargetKind",
     "SyntheticCalibrationScenario",
+    "x_value_collapse",
 ]

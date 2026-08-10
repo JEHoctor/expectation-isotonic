@@ -63,6 +63,10 @@ ignore = [
 "notebooks/*.ipynb" = [  # In notebooks:
     "T201",      # Allow print statements.
 ]
+"dev/src/*" = [  # In dev code
+    "EM102",     # Ruff has a bunch of rules about exceptions that are too much work for dev code.
+    "TRY003",    # Another lint about exceptions.
+]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

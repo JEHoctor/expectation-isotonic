@@ -7,7 +7,7 @@ import functools
 import numpy as np
 from scipy.special import expit
 
-from expectation_isotonic_dev.synthetic.base import SyntheticCalibrationScenario
+from expectation_isotonic_dev.synthetic.base import SyntheticCalibrationScenario, x_value_collapse
 
 
 def _normal_decision_function(n: int, rng: np.random.Generator) -> np.ndarray:
@@ -70,5 +70,14 @@ WELL_CALIBRATED_LOGISTIC = SyntheticCalibrationScenario(
 OVERCONFIDENT_PROBABILITY = SyntheticCalibrationScenario(
     calibration_function=functools.partial(_power_law_calibration, power=0.4),
     x_generator=_uniform_probability,
+    kind="probability",
+)
+
+# In this scenario, the base classifier is somewhat well calibrated, but has a tendency to predict certain exact
+# probability values more than others, so the calibration method must handle this correctly.
+DUPLICATE_X_PROBABILITY = SyntheticCalibrationScenario.from_thresholds(
+    x_thresholds=np.array([0.0, 0.25, 0.5, 0.75, 1.0]),
+    y_thresholds=np.array([0.0, 0.23, 0.53, 0.71, 1.0]),
+    x_generator=x_value_collapse(_u_shaped_probability, p_collapse=0.05, n_bins=100),
     kind="probability",
 )

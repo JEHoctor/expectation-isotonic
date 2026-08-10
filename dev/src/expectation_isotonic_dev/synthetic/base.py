@@ -1,21 +1,75 @@
-"""Core `SyntheticCalibrationScenario` type for defining synthetic calibration scenarios."""
+"""Core `SyntheticCalibrationScenario` type for defining synthetic calibration scenarios.
+
+Each synthetic scenario takes the form of a distribution of x values and a true calibration function mapping these to
+conditional y probabilities. Sampling from a scenario is thus a simple sequential process.
+"""
 
 from __future__ import annotations
 
+import functools
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, Self
+from typing import Literal, Self
 
 import numpy as np
 from scipy import interpolate
 
 from expectation_isotonic_dev.experiment import Experiment
 
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
 # Whether the scores being calibrated are a decision function (unconstrained real-valued output of a model) or
 # already a predicted probability (constrained to [0, 1]).
 CalibrationTargetKind = Literal["decision_function", "probability"]
+
+# Data type for x value generators.
+XGenerator = Callable[[int, np.random.Generator], np.ndarray]
+
+
+def x_value_collapse(
+    x_generator: XGenerator, p_collapse: float, n_bins: int, training_factor: int = 100, bin_seed: int = 4342435
+) -> XGenerator:
+    """Modify an X generator to replace some values with the mean of the bin they fall into.
+
+    When this function runs, the `bin_seed` is used to generate a sample of data to fit the bins. You probably shouldn't
+    use the same `bin_seed` to then generate data with the result. The default is 4342435.
+
+    Args:
+        x_generator (XGenerator): Base X generator.
+        p_collapse (float): Probability to replace each value with a bin mean.
+        n_bins (int): Number of bins to use.
+        training_factor (int, optional): Factor to apply when deciding how much data to generate to fit the bins.
+            The amount of training data is `n_bins * training_factor`. Defaults to 100.
+        bin_seed (int, optional): Random seed for generating bin-fitting data. Defaults to 4342435.
+
+    Raises:
+        ValueError: When `p_collapse`, `n_bins` or `training_factor` is given with an invalid value.
+
+    Returns:
+        XGenerator: Modified X generator.
+    """
+    if p_collapse > 1.0 or p_collapse < 0.0:
+        raise ValueError(f"p_collapse must be within [0.0, 1.0], but was {p_collapse}")
+    if n_bins < 1:
+        raise ValueError(f"bins must be at least 1, but was {n_bins}")
+    if training_factor < 1:
+        raise ValueError(f"training_factor must be at least 1, but was {training_factor}")
+
+    if p_collapse == 0.0:
+        return x_generator
+
+    X = x_generator(n_bins * training_factor, np.random.default_rng(bin_seed))
+    X.sort()
+    bins = X.reshape((n_bins, training_factor))
+    bin_means = np.mean(bins, axis=1)
+    bin_edges = (bins[1:, 0] + bins[:-1, -1]) / 2
+
+    @functools.wraps(x_generator)
+    def x_generator_clustered(n: int, rng: np.random.Generator) -> np.ndarray:
+        X = x_generator(n, rng)
+        collapse_indices = rng.random(n) < p_collapse
+        X[collapse_indices] = bin_means[np.digitize(X[collapse_indices], bin_edges)]
+        return X
+
+    return x_generator_clustered
 
 
 @dataclass(frozen=True)
@@ -27,7 +81,7 @@ class SyntheticCalibrationScenario:
     """
 
     calibration_function: Callable[[np.ndarray], np.ndarray]
-    x_generator: Callable[[int, np.random.Generator], np.ndarray]
+    x_generator: XGenerator
     kind: CalibrationTargetKind
 
     @classmethod
@@ -35,7 +89,7 @@ class SyntheticCalibrationScenario:
         cls,
         x_thresholds: np.ndarray,
         y_thresholds: np.ndarray,
-        x_generator: Callable[[int, np.random.Generator], np.ndarray],
+        x_generator: XGenerator,
         *,
         kind: CalibrationTargetKind,
     ) -> Self:
