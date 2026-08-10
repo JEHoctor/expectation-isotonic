@@ -20,6 +20,10 @@ test-network:
 lint:
     uv run ruff check .
 
+# Fix lints with ruff
+lint-fix:
+    uv run ruff check --fix .
+
 # Format with ruff
 fmt:
     uv run ruff format .
