@@ -19,6 +19,7 @@ dev = [
     "ipywidgets>=8.1.8",
     "microsoft-python-type-stubs",
     "mypy>=2.2.0",
+    "nbqa>=1.9.1",
     "pytest>=9.1.1",
     "ruff>=0.15.21",
     "scipy-stubs>=1.18.0.0",

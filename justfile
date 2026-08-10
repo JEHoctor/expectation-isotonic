@@ -35,6 +35,7 @@ ty:
 # Type-check with mypy
 mypy:
     uv run mypy src/ dev/src/ tests/ dev/tests/
+    uv run nbqa mypy notebooks/
 
 # Run both type checkers
 typecheck: ty mypy
