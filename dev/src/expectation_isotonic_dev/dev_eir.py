@@ -111,11 +111,10 @@ class DevEIR(ExpectationIsotonicRegression):
     """`ExpectationIsotonicRegression` with defaults suited to this dev workspace, plus Gibbs diagnostics.
 
     Defaults `diagnostics=True`, `out_of_bounds="clip"` (dev evaluation code scores test splits -- from CalArena or
-    synthetic scenarios -- whose X can fall slightly outside the calibration range), and `allow_fractional_y=False`
-    (this dev workspace does not currently fit on fractional y). All three remain overridable through the
+    synthetic scenarios -- whose X can fall slightly outside the calibration range). Both remain overridable through the
     constructor.
 
-    Also adds `get_arviz` (the fitted Gibbs draws as an ArviZ `DataTree`) and chain-mixing visualizations
+    Also adds method `get_arviz` (the fitted Gibbs draws as an ArviZ `DataTree`) and chain-mixing visualizations
     operating on an already-fitted model: `plot_gibbs_chains_pca`/`plot_gibbs_chains_pacmap` (2D, color-coded by
     chain), `plot_gibbs_chains_pca_3d` (interactive 3D PCA), `plot_gibbs_chains_pca_density` (2D PCA with a
     kernel density overlay), and `plot_gibbs_chains_pca_depth` (2D PCA colored by round instead of chain). The
@@ -140,7 +139,7 @@ class DevEIR(ExpectationIsotonicRegression):
         """Initialize the estimator.
 
         See `ExpectationIsotonicRegression.__init__` for the meaning of each parameter; only the defaults for
-        `diagnostics`, `allow_fractional_y`, and `out_of_bounds` differ.
+        `diagnostics` and `out_of_bounds` differ.
 
         Args:
             preconditioning_strength (float): See `ExpectationIsotonicRegression.__init__`. Defaults to 2/3.

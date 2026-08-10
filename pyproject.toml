@@ -58,6 +58,7 @@ ignore = [
     "INP001",    # No need to create __init__.py files in the tests/ directory; only pytest runs the tests.
     "C419",      # It's OK to use extra list comprehensions in tests to make the output more informative.
     "PLR2004",   # There are going to be some magic values in the tests. It's OK.
+    "FBT001",    # Test functions can use boolean positional arguments for parametrized testing.
 ]
 "notebooks/*.ipynb" = [  # In notebooks:
     "T201",      # Allow print statements.

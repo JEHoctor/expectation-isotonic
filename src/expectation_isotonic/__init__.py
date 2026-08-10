@@ -375,7 +375,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         preconditioning_method: Literal["linear"] | PreconditioningMethod = "linear",
         diagnostics: bool = False,
         increasing: bool | Literal["auto"] = "auto",
-        allow_fractional_y: bool = True,
+        allow_fractional_y: bool = False,
         out_of_bounds: Literal["nan", "clip", "raise"] = "nan",
         random_state: int | RandomState | None = None,
     ) -> None:
@@ -402,7 +402,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
                 evidence or a sample-weight-averaged mean of 0/1 samples), in addition to exact 0/1 Bernoulli
                 samples. Values outside [0, 1] are always rejected regardless of this setting. Set to False to
                 require strict binary labels, e.g. to catch upstream bugs that pass probabilities where labels were
-                intended. Defaults to True.
+                intended. Defaults to False.
             out_of_bounds (Literal["nan", "clip", "raise"]): Behavior for transform/predict inputs outside the range
                 seen during fit. Defaults to "nan".
             random_state (int | RandomState | None): Controls the randomness of the Gibbs sampler. Defaults to None.
@@ -499,7 +499,8 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         Args:
             X (np.ndarray): Training data.
             y (np.ndarray): Training target. Must lie in [0, 1]: an exact Bernoulli sample (0 or 1), a probabilistic
-                estimate of one, or a sample-weight-averaged mean of 0/1 samples (see _make_unique).
+                estimate of one, or a sample-weight-averaged mean of 0/1 samples (see _make_unique). Target values
+                between 0 and 1 are allowed only if allow_fractional_y is True.
             sample_weight (np.ndarray | None, optional): Weights. If set to None, all weights are set to 1. Defaults
                 to None.
 

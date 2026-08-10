@@ -144,32 +144,36 @@ def test_increasing_auto_matches_explicit_direction(data: tuple[np.ndarray, np.n
     np.testing.assert_array_equal(auto_model.y_thresholds_, explicit_model.y_thresholds_)
 
 
-def test_fit_accepts_fractional_y_in_open_unit_interval() -> None:
-    """increasing="auto" should handle probabilistic/averaged y in (0, 1), not just {0, 1} labels.
-
-    Regression test: sklearn.metrics.log_loss treats y_true as a classification label and rejects continuous
-    values, so the "auto" direction-detection branch used to raise "Unknown label type" for soft labels.
-    """
-    X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
-    y = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
-
-    model = ExpectationIsotonicRegression(gibbs_rounds=10, n_chains=1, random_state=0).fit(X, y)
-
-    assert model.increasing_ is True
-    assert np.all(np.isfinite(model.y_thresholds_))
-
-
 @pytest.mark.parametrize("y", [np.array([-0.5, 0.3, 0.5, 0.7, 0.9]), np.array([0.1, 0.3, 0.5, 0.7, 1.5])])
-def test_fit_rejects_y_outside_unit_interval(y: np.ndarray) -> None:
+@pytest.mark.parametrize("allow_fractional_y", [True, False, None])
+def test_fit_rejects_y_outside_unit_interval(y: np.ndarray, allow_fractional_y: bool | None) -> None:
     """Out-of-[0, 1] y should raise a clear ValueError from up-front validation in fit().
 
     Without up-front validation, this fails deep inside Gibbs sampling (or silently produces a bogus fit) once
-    truncated-beta shape parameters go invalid.
+    truncated-beta shape parameters go invalid. That's why we test that up-front validation exists with a useful
+    error message.
+
+    This test checks across values of allow_fractional_y: True, False, and default. (Default is signaled by None, and
+    implemented by not setting the parameter.) The behavior should be identical in all cases. Since allow_fractional_y
+    also affects y validation, it is prudent to ensure it does not interfere with out-of-[0, 1] validation.
     """
     X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
 
+    if allow_fractional_y is None:
+        model = ExpectationIsotonicRegression(gibbs_rounds=10, n_chains=1, random_state=0)
+    else:
+        model = ExpectationIsotonicRegression(
+            gibbs_rounds=10, n_chains=1, random_state=0, allow_fractional_y=allow_fractional_y
+        )
+
     with pytest.raises(ValueError, match=r"y must be within \[0, 1\]"):
-        ExpectationIsotonicRegression(random_state=0).fit(X, y)
+        model.fit(X, y)
+
+
+def test_allow_fractional_y_defaults_to_false() -> None:
+    """Default initialization of allow_fractional_y should be False."""
+    model = ExpectationIsotonicRegression()
+    assert model.allow_fractional_y is False
 
 
 def test_allow_fractional_y_false_accepts_exact_binary_labels() -> None:
@@ -187,14 +191,37 @@ def test_allow_fractional_y_false_accepts_exact_binary_labels() -> None:
 def test_allow_fractional_y_false_rejects_fractional_labels() -> None:
     """allow_fractional_y=False should raise a clear ValueError for y strictly between 0 and 1.
 
-    This is opt-in strictness for catching upstream bugs (e.g. probabilities passed where labels were intended);
-    the default, allow_fractional_y=True, permits fractional y (see test_fit_accepts_fractional_y_in_open_unit_interval).
+    The default False value for allow_fractional_y helps catch unintentional target values in the most common use case
+    for ExpectationIsotonicRegression: the target values are Bernoulli observations, having only the values 0 and 1.
+    This test checks the common-case validation of the target values.
     """
     X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
     y = np.array([0.0, 0.3, 0.5, 0.7, 1.0])
 
+    model = ExpectationIsotonicRegression(gibbs_rounds=10, n_chains=1, random_state=0, allow_fractional_y=False)
+
     with pytest.raises(ValueError, match="allow_fractional_y=False"):
-        ExpectationIsotonicRegression(random_state=0, allow_fractional_y=False).fit(X, y)
+        model.fit(X, y)
+
+
+def test_allow_fractional_y_true_accepts_fractional_labels() -> None:
+    """Fit should accept probabilistic/averaged y in (0, 1) when allow_fractional_y=True.
+
+    This test also covers the case where increasing="auto", triggering trial isotonic regressions and log loss
+    comparison to set the direction of regression. It checks that model.increasing_ is set correctly. This tests that
+    the log loss implementation works with fractional target values, which was a problem when sklearn.metrics.log_loss
+    was used. We now use a custom log loss, and test here for a regression in this functionality.
+    """
+    X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+    y = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
+
+    model = ExpectationIsotonicRegression(
+        gibbs_rounds=10, n_chains=1, random_state=0, allow_fractional_y=True, increasing="auto"
+    )
+    model.fit(X, y)
+
+    assert model.increasing_ is True
+    assert np.all(np.isfinite(model.y_thresholds_))
 
 
 def test_make_unique_truncates_to_actual_bucket_count() -> None:

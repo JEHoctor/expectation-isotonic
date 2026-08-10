@@ -42,7 +42,7 @@ def test_out_of_bounds_defaults_to_clip(data: tuple[np.ndarray, np.ndarray]) -> 
 
 
 def test_allow_fractional_y_defaults_to_false(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """Unlike ExpectationIsotonicRegression, DevEIR should reject fractional y by default."""
+    """Like ExpectationIsotonicRegression, DevEIR should reject fractional y by default."""
     X, y = data
     fractional_y = y.copy()
     fractional_y[0] = 0.5
