@@ -22,6 +22,7 @@ Roadmap items and known follow-up work for `expectation-isotonic`. Not a changel
   Gibbs chains into PCA space to check mixing, but don't mark the constraint boundary (e.g. the monotonic
   simplex edge) itself, so it isn't visible whether chains are exploring near the constraint or well inside the
   feasible region.
+- **Experiment with bootstrapped isotonic regression.**
 
 ## Smaller deferred cleanups
 
