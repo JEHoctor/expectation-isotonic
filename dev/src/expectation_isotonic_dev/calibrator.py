@@ -42,7 +42,7 @@ class EIRCalibrator(Calibrator):
                 one instance per class/class-pair -- requires `__init__` parameters to round-trip unchanged through
                 `get_params`/`set_params`.
         """
-        super().__init__()
+        super().__init__()  # type: ignore[no-untyped-call] # probmetrics ships no annotations
         self.eir = eir
 
     def _fit_impl(self, X: np.ndarray, y: np.ndarray) -> None:

@@ -1,10 +1,11 @@
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import pytest
 
 from expectation_isotonic import (
     ExpectationIsotonicRegression,
+    InvalidParameterError,
     PreconditioningContext,
     PreconditioningMethod,
     _make_unique,
@@ -13,7 +14,9 @@ from expectation_isotonic import (
 
 def _identity_preconditioning_method(context: PreconditioningContext) -> np.ndarray:
     """A trivial preconditioning method for testing: don't precondition at all."""
-    return context.isotonic_result.x.copy()
+    # OptimizeResult exposes its fields as dynamic attributes, so the solution vector arrives untyped.
+    isotonic_y: np.ndarray = context.isotonic_result.x
+    return isotonic_y.copy()
 
 
 # preconditioning_method values to check against the shared contract in test_preconditioning_method_produces_a_valid_gibbs_seed.
@@ -59,6 +62,7 @@ def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
     model = ExpectationIsotonicRegression(diagnostics=True, n_chains=n_chains, gibbs_rounds=rounds, random_state=0).fit(
         X, y
     )
+    assert model.diagnostics_ is not None
     assert model.diagnostics_.draws.shape == (n_chains, rounds, len(model.X_thresholds_))
 
 
@@ -66,6 +70,7 @@ def test_diagnostics_auto_n_chains_defaults_to_five(data: tuple[np.ndarray, np.n
     """n_chains="auto" should resolve to 5 chains once diagnostics are requested."""
     X, y = data
     model = ExpectationIsotonicRegression(diagnostics=True, gibbs_rounds=10, random_state=0).fit(X, y)
+    assert model.diagnostics_ is not None
     assert model.diagnostics_.draws.shape[0] == 5
 
 
@@ -74,6 +79,7 @@ def test_diagnostics_includes_isotonic_result_and_preconditioned_y(data: tuple[n
     X, y = data
     model = ExpectationIsotonicRegression(diagnostics=True, gibbs_rounds=10, random_state=0).fit(X, y)
     n_thresholds = len(model.X_thresholds_)
+    assert model.diagnostics_ is not None
     assert model.diagnostics_.isotonic_result.x.shape == (n_thresholds,)
     assert model.diagnostics_.preconditioned_y.shape == (n_thresholds,)
 
@@ -94,6 +100,7 @@ def test_preconditioning_method_produces_a_valid_gibbs_seed(
     model = ExpectationIsotonicRegression(
         preconditioning_method=preconditioning_method, diagnostics=True, gibbs_rounds=5, random_state=0
     ).fit(X, y)
+    assert model.diagnostics_ is not None
     preconditioned_y = model.diagnostics_.preconditioned_y
 
     assert preconditioned_y.shape == model.diagnostics_.isotonic_result.x.shape
@@ -108,6 +115,7 @@ def test_custom_preconditioning_method_is_invoked(data: tuple[np.ndarray, np.nda
     model = ExpectationIsotonicRegression(
         preconditioning_method=_identity_preconditioning_method, diagnostics=True, gibbs_rounds=5, random_state=0
     ).fit(X, y)
+    assert model.diagnostics_ is not None
     np.testing.assert_array_equal(model.diagnostics_.preconditioned_y, model.diagnostics_.isotonic_result.x)
 
 
@@ -279,3 +287,74 @@ def test_fit_handles_float32_near_duplicate_x_without_corruption() -> None:
 
     assert np.all(np.isfinite(model.y_thresholds_))
     assert np.all((model.y_thresholds_ >= 0) & (model.y_thresholds_ <= 1))
+
+
+# One invalid value per constructor parameter, paired with the substring its error message must contain. These
+# exercise _validate_params, which replaced sklearn's private _parameter_constraints/_fit_context machinery.
+INVALID_PARAMS: list[tuple[dict[str, Any], str]] = [
+    ({"preconditioning_strength": 1.5}, "preconditioning_strength"),
+    ({"preconditioning_strength": "two thirds"}, "preconditioning_strength"),
+    ({"preconditioning_method": "quadratic"}, "preconditioning_method"),
+    ({"gibbs_rounds": -1}, "gibbs_rounds"),
+    ({"gibbs_rounds": 10.5}, "gibbs_rounds"),
+    ({"n_chains": 0}, "n_chains"),
+    ({"n_chains": "many"}, "n_chains"),
+    ({"diagnostics": "yes"}, "diagnostics"),
+    ({"increasing": "maybe"}, "increasing"),
+    ({"allow_fractional_y": 1}, "allow_fractional_y"),
+    ({"out_of_bounds": "extrapolate"}, "out_of_bounds"),
+    # random_state is left to check_random_state rather than checked in _validate_params, so it is matched against
+    # that function's message instead of the parameter name.
+    ({"random_state": "not a seed"}, "cannot be used to seed"),
+]
+
+
+@pytest.mark.parametrize(
+    ("params", "match"), INVALID_PARAMS, ids=[next(iter(p)) + f"={p[next(iter(p))]!r}" for p, _ in INVALID_PARAMS]
+)
+def test_fit_rejects_invalid_parameters(
+    data: tuple[np.ndarray, np.ndarray], params: dict[str, Any], match: str
+) -> None:
+    """Every constructor parameter should be range-checked at fit time, naming itself in the error."""
+    X, y = data
+    model = ExpectationIsotonicRegression(**params)
+
+    with pytest.raises(ValueError, match=match):
+        model.fit(X, y)
+
+
+# Values that are unusual but valid: sklearn's Interval(RealNotInt, ...) idiom would have rejected the integer
+# preconditioning_strength values, which is a distinction that carries no meaning for a plain fraction.
+@pytest.mark.parametrize("params", [{"preconditioning_strength": 0}, {"preconditioning_strength": 1}])
+def test_fit_accepts_integer_preconditioning_strength(
+    data: tuple[np.ndarray, np.ndarray], params: dict[str, Any]
+) -> None:
+    """An int 0 or 1 should be accepted for preconditioning_strength, the same as the equivalent float."""
+    X, y = data
+    model = ExpectationIsotonicRegression(gibbs_rounds=10, random_state=0, **params)
+
+    model.fit(X, y)
+
+    assert np.all(np.isfinite(model.y_thresholds_))
+
+
+def test_set_params_is_validated_at_fit_time(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """Validation must run in fit, not __init__, so that a bad value introduced by set_params is still caught."""
+    X, y = data
+    model = ExpectationIsotonicRegression(gibbs_rounds=10, random_state=0)
+    model.set_params(n_chains=0)
+
+    with pytest.raises(ValueError, match="n_chains"):
+        model.fit(X, y)
+
+
+@pytest.mark.parametrize("caught_as", [ValueError, TypeError, InvalidParameterError])
+def test_invalid_parameter_error_is_catchable_as_value_and_type_error(
+    data: tuple[np.ndarray, np.ndarray], caught_as: type[Exception]
+) -> None:
+    """A rejected parameter should be catchable without the caller knowing whether it was a type or a range problem."""
+    X, y = data
+    model = ExpectationIsotonicRegression(n_chains=0)
+
+    with pytest.raises(caught_as):
+        model.fit(X, y)

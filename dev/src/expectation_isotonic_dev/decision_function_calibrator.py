@@ -96,4 +96,6 @@ class DecisionFunctionCalibrator(BaseEstimator):
         """
         check_is_fitted(self, "calibrator_")
         X = self._validate_x(X)
-        return self.calibrator_.predict_proba(self.platt_.predict_proba(X.reshape(-1, 1)))
+        # probmetrics is untyped, so Calibrator.predict_proba comes back as Any.
+        proba: np.ndarray = self.calibrator_.predict_proba(self.platt_.predict_proba(X.reshape(-1, 1)))
+        return proba

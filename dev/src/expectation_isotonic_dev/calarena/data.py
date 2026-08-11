@@ -37,7 +37,9 @@ def _read_array(group: h5py.Group, name: str) -> np.ndarray:
     if not isinstance(node, h5py.Dataset):
         msg = f"{name!r} in {group.name!r} is not a dataset"
         raise TypeError(msg)
-    return node[:]
+    # h5py's __getitem__ is typed as returning Any, since what a selection yields depends on the dataset.
+    array: np.ndarray = node[:]
+    return array
 
 
 def load_experiments_table(benchmark: Benchmark) -> pl.DataFrame:

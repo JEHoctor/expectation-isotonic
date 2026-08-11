@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from numbers import Integral
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self
+from numbers import Integral, Real
+from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 import numpy as np
 
@@ -14,24 +14,8 @@ import numpy as np
 from numpy.random import RandomState  # noqa: TC002
 from scipy import interpolate, optimize
 from scipy.special import betainc, betaincinv, entr
-
-# _fit_context is private API, but it is the idiom sklearn's own estimators (and its developer docs) use to wire
-# parameter validation into `fit`. It is missing from the community type stubs we depend on.
-from sklearn.base import (  # type: ignore[attr-defined]
-    BaseEstimator,
-    RegressorMixin,
-    TransformerMixin,
-    _fit_context,  # ty: ignore[unresolved-import]
-)
+from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin
 from sklearn.utils import check_array, check_consistent_length, check_random_state
-
-# RealNotInt lives in the same private module as Interval/StrOptions and is used the same way throughout sklearn's
-# own estimators, but the community type stubs we depend on only declare Interval and StrOptions.
-from sklearn.utils._param_validation import (  # type: ignore[attr-defined]
-    Interval,
-    RealNotInt,  # ty: ignore[unresolved-import]
-    StrOptions,
-)
 from sklearn.utils.validation import check_is_fitted
 
 if TYPE_CHECKING:
@@ -41,7 +25,23 @@ if TYPE_CHECKING:
     # from the community type stubs we depend on.
     from sklearn.utils._tags import Tags  # type: ignore[attr-defined]  # ty: ignore[unresolved-import]
 
-__all__ = ["ExpectationIsotonicRegression", "GibbsDiagnostics", "PreconditioningContext", "PreconditioningMethod"]
+__all__ = [
+    "ExpectationIsotonicRegression",
+    "GibbsDiagnostics",
+    "InvalidParameterError",
+    "PreconditioningContext",
+    "PreconditioningMethod",
+]
+
+
+class InvalidParameterError(ValueError, TypeError):
+    """Raised when a constructor parameter is outside its documented domain.
+
+    Inherits from both ValueError and TypeError because a rejected parameter can be either the wrong type or the
+    right type with an out-of-range value, and callers should not have to know which. sklearn's own (private)
+    parameter validation defines its error the same way, for the same reason, so `except ValueError` around a `fit`
+    keeps working exactly as it does for a sklearn estimator.
+    """
 
 
 def _check_sample_weight(sample_weight: np.ndarray | float | None, X: np.ndarray, dtype: np.dtype) -> np.ndarray:
@@ -352,20 +352,6 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
     unique X value rather than returning a single point estimate.
     """
 
-    # Interval and StrOptions are concrete at runtime (both implement __str__), but the type stubs we depend on
-    # mistakenly leave __str__ abstract on their shared base class, so mypy thinks they can't be instantiated.
-    _parameter_constraints: ClassVar[dict] = {
-        "preconditioning_strength": [Interval(RealNotInt, 0.0, 1.0, closed="both")],  # type: ignore[abstract]
-        "preconditioning_method": [StrOptions({"linear"}), callable],  # type: ignore[abstract]
-        "gibbs_rounds": [Interval(Integral, 0, None, closed="left")],  # type: ignore[abstract]
-        "n_chains": [Interval(Integral, 1, None, closed="left"), StrOptions({"auto"})],  # type: ignore[abstract]
-        "diagnostics": ["boolean"],
-        "increasing": ["boolean", StrOptions({"auto"})],  # type: ignore[abstract]
-        "allow_fractional_y": ["boolean"],
-        "out_of_bounds": [StrOptions({"nan", "clip", "raise"})],  # type: ignore[abstract]
-        "random_state": ["random_state"],
-    }
-
     def __init__(  # noqa: PLR0913 # ignore too-many-args
         self,
         preconditioning_strength: float = 2 / 3,
@@ -417,11 +403,68 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self.out_of_bounds = out_of_bounds
         self.random_state = random_state
 
+    def _validate_params(self) -> None:
+        """Check that the constructor parameters are within their documented domains.
+
+        Called from `fit` rather than from `__init__`, since sklearn requires `__init__` to store its arguments
+        unchanged so that `get_params`/`set_params`/`clone` round-trip, and because `set_params` can replace any of
+        them after construction.
+
+        This deliberately does not use sklearn's `_parameter_constraints`/`_fit_context` machinery. That machinery
+        is private -- it appears nowhere in sklearn's developer guide, and `validate_parameter_constraints` skips
+        unconstrained parameters specifically so that third-party estimators can inherit from `BaseEstimator`
+        without adopting it -- and depending on it costs a pile of type-checker suppressions for the private
+        imports it needs. Overriding the method of the same name also keeps `BaseEstimator._validate_params` --
+        which would look for the `_parameter_constraints` we no longer define -- from ever running against us.
+
+        `random_state` is not checked here: `fit` hands it straight to `check_random_state`, which rejects anything
+        that is not None, an int, or a `RandomState`.
+
+        Raises:
+            InvalidParameterError: If any parameter is outside its documented domain.
+        """
+        strength = self.preconditioning_strength
+        if isinstance(strength, bool) or not isinstance(strength, Real) or not 0.0 <= strength <= 1.0:
+            msg = f"preconditioning_strength must be a real number in [0, 1]; got {strength!r}"
+            raise InvalidParameterError(msg)
+
+        if self.preconditioning_method != "linear" and not callable(self.preconditioning_method):
+            msg = f'preconditioning_method must be "linear" or a callable; got {self.preconditioning_method!r}'
+            raise InvalidParameterError(msg)
+
+        rounds = self.gibbs_rounds
+        if isinstance(rounds, bool) or not isinstance(rounds, Integral) or rounds < 0:
+            msg = f"gibbs_rounds must be a non-negative integer; got {rounds!r}"
+            raise InvalidParameterError(msg)
+
+        n_chains = self.n_chains
+        if n_chains != "auto" and (isinstance(n_chains, bool) or not isinstance(n_chains, Integral) or n_chains < 1):
+            msg = f'n_chains must be a positive integer or "auto"; got {n_chains!r}'
+            raise InvalidParameterError(msg)
+
+        for name in ("diagnostics", "allow_fractional_y"):
+            value = getattr(self, name)
+            if not isinstance(value, bool | np.bool_):
+                msg = f"{name} must be a bool; got {value!r}"
+                raise InvalidParameterError(msg)
+
+        if self.increasing != "auto" and not isinstance(self.increasing, bool | np.bool_):
+            msg = f'increasing must be a bool or "auto"; got {self.increasing!r}'
+            raise InvalidParameterError(msg)
+
+        if self.out_of_bounds not in {"nan", "clip", "raise"}:
+            msg = f'out_of_bounds must be one of "nan", "clip" or "raise"; got {self.out_of_bounds!r}'
+            raise InvalidParameterError(msg)
+
     def _check_input_data_shape(self, X: np.ndarray) -> None:
         # This restriction is copied from sklearn.isotonic.IsotonicRegression.
         if not (X.ndim == 1 or (X.ndim == 2 and X.shape[1] == 1)):  # noqa: PLR2004 # ignore magic-value-comparison on 2
             msg = "Expectation isotonic regression input X should be a 1d array or 2d array with 1 feature"
             raise ValueError(msg)
+
+    # Declared here because _build_f assigns two different callables to it (see below), and only their shared
+    # calling convention matters to the rest of the class.
+    f_: Callable[[np.ndarray], np.ndarray]
 
     def _build_f(self, X: np.ndarray, y: np.ndarray) -> None:
         bounds_error = self.out_of_bounds == "raise"
@@ -492,7 +535,6 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         return unique_X, y_result.astype(X.dtype)
 
-    @_fit_context(prefer_skip_nested_validation=True)
     def fit(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None) -> Self:
         """Fit the model using X, y as training data.
 
@@ -506,7 +548,12 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         Returns:
             Self: Fitted model.
+
+        Raises:
+            InvalidParameterError: If a constructor parameter is outside its documented domain.
+            ValueError: If y falls outside the set of values allowed by `allow_fractional_y`.
         """
+        self._validate_params()
         X = check_array(X, input_name="X", dtype=[np.float64, np.float32], accept_sparse=False, ensure_2d=False)
         # y is validated/computed in float64 independent of X's dtype: the truncated-beta Gibbs sampling this
         # feeds into (_sample_truncated_beta) loses meaningful resolution near 0/1 in float32. X's dtype is left
@@ -593,7 +640,9 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
     def __getstate__(self) -> dict[str, Any]:
         """Pickle-protocol - return state of the estimator."""
-        state = super().__getstate__()
+        # BaseEstimator.__getstate__ is missing from the type stubs we depend on, so mypy sees an untyped call
+        # returning Any rather than the state dict it actually returns.
+        state = cast("dict[str, Any]", super().__getstate__())  # type: ignore[no-untyped-call]
         # remove interpolation method
         state.pop("f_", None)
         return state

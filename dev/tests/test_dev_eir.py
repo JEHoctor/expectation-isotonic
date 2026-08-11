@@ -189,7 +189,9 @@ def test_plot_gibbs_chains_pca_marks_chain_and_overall_means(data: tuple[np.ndar
 
     ax = model.plot_gibbs_chains_pca(random_state=0)
 
-    labels = [text.get_text() for text in ax.get_legend().get_texts()]
+    legend = ax.get_legend()
+    assert legend is not None
+    labels = [text.get_text() for text in legend.get_texts()]
     assert "overall mean" in labels
     # 3 chain lines + 3 chain-mean markers + 1 overall-mean marker.
     assert len(ax.collections) + len(ax.lines) >= 3 + 3 + 1

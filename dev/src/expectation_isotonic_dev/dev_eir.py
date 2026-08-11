@@ -250,7 +250,8 @@ class DevEIR(ExpectationIsotonicRegression):
         actual_n_chains, rounds, n_thresholds = draws.shape
         states = draws.reshape(actual_n_chains * rounds, n_thresholds)
 
-        coords = pacmap.PaCMAP(n_components=2, random_state=random_state).fit_transform(states)
+        # pacmap ships no annotations, so both the constructor and fit_transform read as untyped calls.
+        coords = pacmap.PaCMAP(n_components=2, random_state=random_state).fit_transform(states)  # type: ignore[no-untyped-call]
         coords = coords.reshape(actual_n_chains, rounds, 2)
 
         ax = _plot_chains(coords, ax=ax)
@@ -283,7 +284,7 @@ class DevEIR(ExpectationIsotonicRegression):
         # plotly lazy-loads its submodules via a module-level __getattr__, which mypy's untyped-import following
         # can't see through, even though px.colors.qualitative resolves fine at runtime (and under ty).
         palette = px.colors.qualitative.Plotly  # type: ignore[attr-defined]
-        fig = go.Figure()
+        fig = go.Figure()  # type: ignore[no-untyped-call] # plotly ships no annotations
         for chain in range(n_chains):
             color = palette[chain % len(palette)]
             fig.add_scatter3d(

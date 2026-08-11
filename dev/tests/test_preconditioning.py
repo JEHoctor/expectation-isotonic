@@ -28,7 +28,9 @@ def data() -> tuple[np.ndarray, np.ndarray]:
 
 def _identity_preconditioning_method(context: PreconditioningContext) -> np.ndarray:
     """A trivial preconditioning method for testing: don't precondition at all."""
-    return context.isotonic_result.x.copy()
+    # OptimizeResult exposes its fields as dynamic attributes, so the solution vector arrives untyped.
+    isotonic_y: np.ndarray = context.isotonic_result.x
+    return isotonic_y.copy()
 
 
 def test_fit_with_preconditioning_methods_returns_one_model_per_method(

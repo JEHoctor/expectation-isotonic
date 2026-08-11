@@ -77,6 +77,9 @@ convention = "google"
 extend-ignore-names = ["X", "unique_X", "X_cal", "X_test"]  # It is typical in scikit-learn code to use X to denote features in a dataset.
 
 [tool.mypy]
+strict = true
+show_error_codes = true
+warn_unused_ignores = true
 files = ["src", "dev/src", "tests", "dev/tests"]
 mypy_path = ["src", "dev/src"]
 
@@ -91,6 +94,9 @@ follow_untyped_imports = true
 [[tool.mypy.overrides]]
 module = ["plotly.*"]
 follow_untyped_imports = true
+# plotly's public names are re-exported from private submodules under `if TYPE_CHECKING`, which strict mode's
+# no_implicit_reexport otherwise hides (e.g. plotly.graph_objects.Figure).
+implicit_reexport = true
 
 [tool.pytest.ini_options]
 markers = [
