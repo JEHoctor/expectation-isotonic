@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from numbers import Integral, Real
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
@@ -209,10 +209,6 @@ def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool
     """
     result = optimize.isotonic_regression(y, weights=weights, increasing=increasing)
     np.clip(result.x, 0.0, 1.0, out=result.x)
-    return _make_isotonic_result(result)
-
-
-def _make_isotonic_result(result: optimize.OptimizeResult) -> IsotonicRegressionResult:
     total_log_loss, log_loss = _pool_log_loss(result)
     return IsotonicRegressionResult(
         x=result.x, weights=result.weights, blocks=result.blocks, log_loss=log_loss, total_log_loss=total_log_loss
@@ -672,9 +668,6 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         We need to rebuild the interpolation function.
         """
         super().__setstate__(state)
-        diagnostics = getattr(self, "diagnostics_", None)
-        if diagnostics is not None and isinstance(diagnostics.isotonic_result, optimize.OptimizeResult):
-            self.diagnostics_ = replace(diagnostics, isotonic_result=_make_isotonic_result(diagnostics.isotonic_result))
         if hasattr(self, "X_thresholds_") and hasattr(self, "y_thresholds_"):
             self._build_f(self.X_thresholds_, self.y_thresholds_)
 
