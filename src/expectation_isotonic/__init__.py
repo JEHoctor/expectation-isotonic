@@ -154,6 +154,23 @@ def _make_unique(
     return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1]
 
 
+def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool) -> IsotonicRegressionResult:
+    """Wraps scipy.optimize.isotonic_regression with a defensive clamp of the fitted values to [0, 1].
+
+    scipy's isotonic solution is mathematically guaranteed to lie within [min(y), max(y)] -- and thus, since y here
+    is already validated/clamped to [0, 1] (see fit(), _make_unique) -- within [0, 1]. But PAVA's own running-sum
+    pooling can drift a few ULPs outside that range under floating-point rounding, the same class of issue
+    _make_unique's y_out clamp guards against; scipy itself performs no such clamping. This guards against that
+    rounding.
+    """
+    result = optimize.isotonic_regression(y, weights=weights, increasing=increasing)
+    np.clip(result.x, 0.0, 1.0, out=result.x)
+    total_log_loss, log_loss = _pool_log_loss(result)
+    return IsotonicRegressionResult(
+        x=result.x, weights=result.weights, blocks=result.blocks, log_loss=log_loss, total_log_loss=total_log_loss
+    )
+
+
 @dataclass(frozen=True, kw_only=True, slots=True)
 class IsotonicRegressionResult:
     """The result of a conventional isotonic regression with data in [0, 1] and log loss considered canonical."""
@@ -196,23 +213,6 @@ def _pool_log_loss(result: optimize.OptimizeResult) -> tuple[float, float]:
     unnormalized = float(np.sum(result.weights * (entr(p) + entr(1.0 - p))))
     normalized = unnormalized / float(np.sum(result.weights))
     return unnormalized, normalized
-
-
-def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool) -> IsotonicRegressionResult:
-    """Wraps scipy.optimize.isotonic_regression with a defensive clamp of the fitted values to [0, 1].
-
-    scipy's isotonic solution is mathematically guaranteed to lie within [min(y), max(y)] -- and thus, since y here
-    is already validated/clamped to [0, 1] (see fit(), _make_unique) -- within [0, 1]. But PAVA's own running-sum
-    pooling can drift a few ULPs outside that range under floating-point rounding, the same class of issue
-    _make_unique's y_out clamp guards against; scipy itself performs no such clamping. This guards against that
-    rounding.
-    """
-    result = optimize.isotonic_regression(y, weights=weights, increasing=increasing)
-    np.clip(result.x, 0.0, 1.0, out=result.x)
-    total_log_loss, log_loss = _pool_log_loss(result)
-    return IsotonicRegressionResult(
-        x=result.x, weights=result.weights, blocks=result.blocks, log_loss=log_loss, total_log_loss=total_log_loss
-    )
 
 
 def _precondition(y: np.ndarray, blocks: np.ndarray, *, strength: float) -> np.ndarray:
