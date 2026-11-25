@@ -19,7 +19,7 @@ from sklearn.utils import check_array, check_consistent_length, check_random_sta
 from sklearn.utils.validation import check_is_fitted
 
 if TYPE_CHECKING:
-    from numpy.typing import ArrayLike
+    from numpy.typing import ArrayLike, NDArray
 
     # Tags is a public part of the estimator API (since sklearn 1.6), but, like __sklearn_tags__ itself, is missing
     # from the community type stubs we depend on.
@@ -29,6 +29,7 @@ __all__ = [
     "ExpectationIsotonicRegression",
     "GibbsDiagnostics",
     "InvalidParameterError",
+    "IsotonicRegressionResult",
     "PreconditioningContext",
     "PreconditioningMethod",
 ]
@@ -153,7 +154,7 @@ def _make_unique(
     return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1]
 
 
-def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool) -> optimize.OptimizeResult:
+def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool) -> IsotonicRegressionResult:
     """Wraps scipy.optimize.isotonic_regression with a defensive clamp of the fitted values to [0, 1].
 
     scipy's isotonic solution is mathematically guaranteed to lie within [min(y), max(y)] -- and thus, since y here
@@ -164,11 +165,25 @@ def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool
     """
     result = optimize.isotonic_regression(y, weights=weights, increasing=increasing)
     np.clip(result.x, 0.0, 1.0, out=result.x)
-    return result
+    total_log_loss, log_loss = _pool_log_loss(result)
+    return IsotonicRegressionResult(
+        x=result.x, weights=result.weights, blocks=result.blocks, log_loss=log_loss, total_log_loss=total_log_loss
+    )
 
 
-def _pool_log_loss(result: optimize.OptimizeResult) -> float:
-    """Total (unnormalized) log loss of a pooled isotonic fit, evaluated directly against its own pools.
+@dataclass(frozen=True, kw_only=True, slots=True)
+class IsotonicRegressionResult:
+    """The result of a conventional isotonic regression with data in [0, 1] and log loss considered canonical."""
+
+    x: NDArray[np.float64]
+    weights: NDArray[np.float64]
+    blocks: NDArray[np.int64]
+    log_loss: float
+    total_log_loss: float
+
+
+def _pool_log_loss(result: optimize.OptimizeResult) -> tuple[float, float]:
+    """Total and weight-normalized log loss computed from an isotonic fit's pools.
 
     Equivalent to binary cross-entropy -(y_true * log(p) + (1 - y_true) * log(1 - p)), summed over the original
     per-sample data with p read from the isotonic fit at each sample's pool, but computed directly from the fit's own
@@ -185,17 +200,19 @@ def _pool_log_loss(result: optimize.OptimizeResult) -> float:
     solving, so there is nothing to recompute here.
 
     Args:
-        result (optimize.OptimizeResult): An isotonic fit *from _isotonic_regression*, not from
-            scipy.optimize.isotonic_regression directly. This reads p from result.x rather than deriving it, so that
-            function's clamp of x to [0, 1] is load-bearing: an unclamped p of 1 + 1ulp would give entr(-1ulp) = nan.
+        result (optimize.OptimizeResult): A SciPy isotonic fit with fitted values clamped to [0, 1].
+            An unclamped pool probability above 1 would give a NaN entropy term.
 
     Returns:
-        float: Total (unnormalized) log loss.
+        unnormalized (float): Total (unnormalized) log loss.
+        normalized (float): Log loss normalized by the total weight.
     """
     # result.blocks holds n_blocks + 1 fence posts, so x[blocks[:-1]] takes each pool's probability once; the
     # per-pool weights in result.weights already line up with it.
     p = result.x[result.blocks[:-1]]
-    return float(np.sum(result.weights * (entr(p) + entr(1.0 - p))))
+    unnormalized = float(np.sum(result.weights * (entr(p) + entr(1.0 - p))))
+    normalized = unnormalized / float(np.sum(result.weights))
+    return unnormalized, normalized
 
 
 def _precondition(y: np.ndarray, blocks: np.ndarray, *, strength: float) -> np.ndarray:
@@ -239,7 +256,7 @@ class PreconditioningContext:
     See docs/preconditioning.md for why preconditioning exists and the design space around it.
 
     Attributes:
-        isotonic_result (optimize.OptimizeResult): The pooled isotonic regression solution, at unique-X
+        isotonic_result (IsotonicRegressionResult): The pooled isotonic regression solution, at unique-X
             resolution (`x` and `blocks`; see `_isotonic_regression`).
         unique_y (np.ndarray): Weighted-average y at each unique X value (see `_make_unique`).
         unique_sample_weight (np.ndarray): Summed sample weight at each unique X value (see `_make_unique`).
@@ -247,7 +264,7 @@ class PreconditioningContext:
             must respect.
     """
 
-    isotonic_result: optimize.OptimizeResult
+    isotonic_result: IsotonicRegressionResult
     unique_y: np.ndarray
     unique_sample_weight: np.ndarray
     increasing: bool
@@ -333,14 +350,14 @@ class GibbsDiagnostics:
 
     Attributes:
         draws (np.ndarray): Raw Gibbs draws, shape (n_chains, gibbs_rounds, n_thresholds).
-        isotonic_result (optimize.OptimizeResult): The pooled isotonic regression solution (at `X_thresholds_`
+        isotonic_result (IsotonicRegressionResult): The pooled isotonic regression solution (at `X_thresholds_`
             resolution) that preconditioning and Gibbs sampling were derived from; see `PreconditioningContext`.
         preconditioned_y (np.ndarray): `isotonic_result`'s solution after preconditioning, i.e. the state each
             Gibbs chain was seeded from.
     """
 
     draws: np.ndarray
-    isotonic_result: optimize.OptimizeResult
+    isotonic_result: IsotonicRegressionResult
     preconditioned_y: np.ndarray
 
 
@@ -493,9 +510,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         if self.increasing == "auto":
             increasing_result = _isotonic_regression(unique_y, unique_sample_weight, increasing=True)
             decreasing_result = _isotonic_regression(unique_y, unique_sample_weight, increasing=False)
-            y_increasing_loss = _pool_log_loss(increasing_result)
-            y_decreasing_loss = _pool_log_loss(decreasing_result)
-            self.increasing_ = y_increasing_loss <= y_decreasing_loss
+            self.increasing_ = increasing_result.total_log_loss <= decreasing_result.total_log_loss
             isotonic_result = increasing_result if self.increasing_ else decreasing_result
         else:
             self.increasing_ = self.increasing

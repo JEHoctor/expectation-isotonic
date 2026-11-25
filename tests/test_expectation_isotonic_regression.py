@@ -14,8 +14,7 @@ from expectation_isotonic import (
 
 def _identity_preconditioning_method(context: PreconditioningContext) -> np.ndarray:
     """A trivial preconditioning method for testing: don't precondition at all."""
-    # OptimizeResult exposes its fields as dynamic attributes, so the solution vector arrives untyped.
-    isotonic_y: np.ndarray = context.isotonic_result.x
+    isotonic_y = context.isotonic_result.x
     return isotonic_y.copy()
 
 
@@ -80,7 +79,9 @@ def test_diagnostics_includes_isotonic_result_and_preconditioned_y(data: tuple[n
     model = ExpectationIsotonicRegression(diagnostics=True, gibbs_rounds=10, random_state=0).fit(X, y)
     n_thresholds = len(model.X_thresholds_)
     assert model.diagnostics_ is not None
-    assert model.diagnostics_.isotonic_result.x.shape == (n_thresholds,)
+    result = model.diagnostics_.isotonic_result
+    assert result.x.shape == (n_thresholds,)
+    assert result.log_loss * float(np.sum(result.weights)) == pytest.approx(result.total_log_loss)
     assert model.diagnostics_.preconditioned_y.shape == (n_thresholds,)
 
 
