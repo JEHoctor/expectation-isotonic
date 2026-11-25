@@ -1,0 +1,46 @@
+name: Code quality
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &quality_paths
+      - '.forgejo/workflows/quality.yaml'
+      - '.python-version'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - 'src/**'
+      - 'dev/**'
+      - 'tests/**'
+      - 'notebooks/**'
+  push:
+    branches: [main]
+    paths: *quality_paths
+
+jobs:
+  check:
+    runs-on: node24
+    container:
+      # Provides Node.js for checkout and C/C++ compilers for splinecalib.
+      image: data.forgejo.org/oci/node:24-bookworm@sha256:64af3819f9275802414d7cdc38c27e9d82bd564dec4d4da87d008255d36c63b4
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: https://github.com/astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.24"
+          enable-cache: true
+      - name: Install the locked development workspace
+        run: uv sync --locked --all-packages --managed-python
+      - name: Lint with Ruff
+        run: uv run --no-sync ruff check .
+      - name: Check formatting with Ruff
+        run: uv run --no-sync ruff format --check .
+      - name: Type-check with ty
+        run: uv run --no-sync ty check src/ dev/src/ tests/ dev/tests/ notebooks/
+      - name: Type-check Python files with mypy
+        run: uv run --no-sync mypy src/ dev/src/ tests/ dev/tests/
+      - name: Type-check notebooks with mypy
+        run: uv run --no-sync nbqa mypy notebooks/
+      - name: Run offline tests with coverage
+        run: uv run --no-sync pytest -vv --cov=src/ --cov=dev/src/ --cov-report=term tests/ dev/tests/
