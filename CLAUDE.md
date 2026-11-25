@@ -92,7 +92,7 @@ downstream `entr`/`log` calls turn a 1-ULP overshoot into NaN; don't remove them
 
 ## Roadmap
 
-Track planned investigations and follow-up work in the repository’s Forgejo issue tracker.
+Track planned investigations and follow-up work in the repository's Forgejo issue tracker.
 See [docs/preconditioning.md](docs/preconditioning.md) for the gradient-informed preconditioning design.
 
 ## Agent attribution
