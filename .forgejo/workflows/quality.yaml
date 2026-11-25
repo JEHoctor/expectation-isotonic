@@ -3,8 +3,32 @@ name: Code quality
 on:
   pull_request:
     branches: [main]
+    paths: &quality_paths
+      - '.forgejo/workflows/quality.yaml'
+      - '.python-version'
+      - 'uv.lock'
+      - 'README.md'
+      - 'LICENSE'
+      - 'src/**'
+      - 'dev/**'
+      - 'tests/**'
+      - 'notebooks/**'
+      - '**/*.py'
+      - '**/*.pyi'
+      - '**/*.ipynb'
+      - '**/*.toml'
+      - '**/.gitignore'
+      - '**/.ignore'
+      - '**/mypy.ini'
+      - '**/.mypy.ini'
+      - '**/pytest.ini'
+      - '**/.pytest.ini'
+      - '**/setup.cfg'
+      - '**/tox.ini'
+      - '**/.coveragerc'
   push:
     branches: [main]
+    paths: *quality_paths
 
 jobs:
   check:
