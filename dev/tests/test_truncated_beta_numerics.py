@@ -11,7 +11,7 @@ two numerical phenomena that motivated design decisions in expectation_isotonic.
    does the *unbounded* distribution reach this quantile", which can land far outside the intended truncation
    interval [low, high] -- meaning naive inverse-CDF truncated sampling can silently violate the monotonicity
    constraint _gibbs exists to enforce. This is why _sample_truncated_beta clamps its result to [low, high]; see
-   TODO.md for the follow-up work (an alternative truncated-beta sampling strategy) this motivates.
+   Forgejo issue #3 for the follow-up on alternative truncated-beta sampling.
 """
 
 from __future__ import annotations
