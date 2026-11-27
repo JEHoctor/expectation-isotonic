@@ -92,9 +92,8 @@ downstream `entr`/`log` calls turn a 1-ULP overshoot into NaN; don't remove them
 
 ## Roadmap
 
-`TODO.md` lists planned investigations (alternative preconditioning and truncated-beta sampling strategies, data
-allocation for dev vs. comparison) and small deferred cleanups; `docs/preconditioning.md` is the design write-up for
-a not-yet-implemented gradient-informed preconditioner. Remove TODO items once they land.
+Track planned investigations and follow-up work in the repository's Forgejo issue tracker.
+See [docs/preconditioning.md](docs/preconditioning.md) for the gradient-informed preconditioning design.
 
 ## Agent attribution
 

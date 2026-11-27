@@ -20,7 +20,7 @@ offset by a `np.linspace` between two endpoints derived from its immediate neigh
   method treats them identically.
 - `preconditioning_strength` is a single global knob. There's no mechanism for a method to decide, per pool,
   how far it's safe or useful to move.
-- See the TODO.md item "Alternative preconditioning strategies" for the original prompt to look into this.
+- Track this work in Forgejo issue #13.
 
 ## A candidate under discussion: gradient-informed preconditioning
 
