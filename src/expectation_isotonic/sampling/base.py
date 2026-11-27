@@ -17,6 +17,8 @@ class MCMCSamplerState(ABC):
     def sample(self, initial_points: np.ndarray, rounds: int) -> np.ndarray:
         """Computes MCMC draws from the posterior distribution.
 
+        Leave initial_points and arrays returned by earlier calls intact.
+
         Args:
             initial_points (np.ndarray): (n_chains, n_params) array of initial parameter values.
             rounds (int): Number of MCMC rounds to run.
@@ -40,5 +42,5 @@ class MCMCSamplerMethod(ABC):
             increasing (bool): True if the parameter constraint is increasing, False if it is decreasing.
 
         Returns:
-            MCMCSampler: The MCMC sampler.
+            MCMCSamplerState: The MCMC sampler.
         """

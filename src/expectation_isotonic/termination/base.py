@@ -20,4 +20,4 @@ class MCMCTerminationMethod(ABC):
 
     @abstractmethod
     def checker(self) -> Callable[[np.ndarray], bool]:
-        """Returns a checker function or callable that returns True if the sampler has converged."""
+        """Create a fit-local checker that receives each batch of draws and returns True to stop."""

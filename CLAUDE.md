@@ -66,14 +66,15 @@ The fit pipeline in `ExpectationIsotonicRegression._build_y` is:
 3. **Isotonic fit** — `_isotonic_regression` wraps `scipy.optimize.isotonic_regression` with a [0, 1] clamp; it is
    run both increasing and decreasing and `_pool_log_loss` (computed directly from PAVA's pools via binary entropy)
    picks the lower total loss when `increasing="auto"`, with ties going to increasing.
-4. **Precondition** — the default linear method turns flat PAVA pools into ramps. A custom
-   `PreconditioningMethod` receives a `PreconditioningContext` with the isotonic fit, unique targets, weights, and
-   direction.
-5. **Gibbs sample** — `_gibbs` runs a fixed number of `gibbs_rounds` using even/odd index groups. Each parameter
-   is drawn from its beta posterior truncated to its neighbors' current values via inverse CDF
-   (`sample_truncated_beta`). The clipping keeps draws within the bounds even when `betainc` saturates to 0 or 1
-   (see `dev/tests/test_truncated_beta_numerics.py`). With diagnostics enabled, the estimator retains draws,
-   the isotonic fit, and the preconditioned curve in `diagnostics_`.
+4. **Initialize** — `initialization/preconditioning.py` turns flat PAVA pools into ramps and repeats the result
+   across chains. A custom `PreconditioningMethod` still receives a `PreconditioningContext` with the isotonic fit,
+   unique targets, weights, and direction. An explicit `initialization_method` supplies the starting array directly.
+5. **Sample and stop** — `sampling/gibbs.py` uses even/odd index groups. Each parameter is drawn from its beta
+   posterior truncated to its neighbors' current values via inverse CDF. Clipping keeps draws within the bounds
+   even when `betainc` saturates to 0 or 1 (see `dev/tests/test_truncated_beta_numerics.py`).
+   The estimator coordinates batches of draws and checks termination between batches. By default,
+   `termination/fixed.py` requests one batch of `gibbs_rounds` per chain. With diagnostics enabled, the estimator
+   retains draws, the isotonic fit, and the first chain's starting curve in `diagnostics_`.
 6. **Build predictor** — the posterior mean at each unique X becomes `X_thresholds_`/`y_thresholds_` and `_build_f`
    installs a linear `interp1d` (rebuilt on unpickle, since `f_` is dropped from state).
 

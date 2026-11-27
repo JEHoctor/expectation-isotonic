@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from numbers import Integral, Real
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
@@ -13,16 +12,28 @@ import numpy as np
 # annotation the first time anything touches __annotations__.
 from numpy.random import RandomState  # noqa: TC002
 from scipy import interpolate
-from scipy.special import betainc, betaincinv
 from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin
 from sklearn.utils import check_array, check_consistent_length, check_random_state
 from sklearn.utils.validation import check_is_fitted
 
+from expectation_isotonic.initialization.base import MCMCInitializationMethod
+from expectation_isotonic.initialization.preconditioning import (
+    LinearInitialization,
+    PreconditioningContext,
+    PreconditioningMethod,
+)
 from expectation_isotonic.isotonic import IsotonicRegressionResult, _isotonic_regression
 from expectation_isotonic.isotonic import _pool_log_loss as _pool_log_loss
+from expectation_isotonic.sampling.base import MCMCSamplerMethod, MCMCSamplerState
+from expectation_isotonic.sampling.gibbs import GibbsSampler
+from expectation_isotonic.sampling.gibbs import _sample_truncated_beta as _sample_truncated_beta
+from expectation_isotonic.termination.base import MCMCTerminationMethod
+from expectation_isotonic.termination.fixed import FixedDrawCount
 
 if TYPE_CHECKING:
-    from numpy.typing import ArrayLike, NDArray
+    from collections.abc import Callable
+
+    from numpy.typing import ArrayLike
 
     # Tags is a public part of the estimator API (since sklearn 1.6), but, like __sklearn_tags__ itself, is missing
     # from the community type stubs we depend on.
@@ -157,135 +168,6 @@ def _make_unique(
     return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1]
 
 
-def _precondition(y: np.ndarray, blocks: np.ndarray, *, strength: float) -> np.ndarray:
-    """Convert flat runs to increasing runs to separate the parameters off the constraints.
-
-    The strength of the preconditioning is the fraction of each jump in the input that is removed. A value of 2/3
-    means that 1/3 of each jump goes into the slope of the pool on the left, 1/3 into the pool on the right, and 1/3
-    remains.
-
-    blocks gives the pool boundaries directly (as returned by scipy.optimize.isotonic_regression's OptimizeResult),
-    so this no longer needs to rediscover flat runs itself by scanning y for jumps.
-
-    Args:
-        y (np.ndarray): Dependent variable.
-        blocks (np.ndarray): Pool boundary indices, length n_blocks + 1; block k spans y[blocks[k]:blocks[k + 1]].
-        strength (float): The strength of the preconditioning. Must be between 0 and 1.
-
-    Returns:
-        np.ndarray: The preconditioned y.
-    """
-    half_strength = 0.5 * strength
-    y_out = y.copy()
-    # blocks holds n_blocks + 1 fence posts (block k spans blocks[k]:blocks[k + 1]), not one entry per block.
-    n_blocks = len(blocks) - 1
-    values = y[blocks[:-1]]
-    for k in range(n_blocks):
-        start, end = blocks[k], blocks[k + 1]
-        current = values[k]
-        old = values[k - 1] if k > 0 else current
-        new = values[k + 1] if k < n_blocks - 1 else current
-        left = (old - current) * half_strength
-        right = (new - current) * half_strength
-        y_out[start:end] += np.linspace(left, right, end - start)
-    return y_out
-
-
-@dataclass(frozen=True)
-class PreconditioningContext:
-    """Everything a preconditioning method needs to turn a pooled isotonic solution into a Gibbs sampling seed.
-
-    See docs/preconditioning.md for why preconditioning exists and the design space around it.
-
-    Attributes:
-        isotonic_result (IsotonicRegressionResult): The pooled isotonic regression solution, at unique-X
-            resolution (`x` and `blocks`; see `_isotonic_regression`).
-        unique_y (np.ndarray): Weighted-average y at each unique X value (see `_make_unique`).
-        unique_sample_weight (np.ndarray): Summed sample weight at each unique X value (see `_make_unique`).
-        increasing (bool): The monotonic direction the isotonic solution -- and any preconditioned output --
-            must respect.
-    """
-
-    isotonic_result: IsotonicRegressionResult
-    unique_y: np.ndarray
-    unique_sample_weight: np.ndarray
-    increasing: bool
-
-
-PreconditioningMethod = Callable[[PreconditioningContext], np.ndarray]
-
-
-def _linear_preconditioning_method(*, strength: float) -> PreconditioningMethod:
-    """Build the default "linear" preconditioning method (see `_precondition`), bound to a fixed strength.
-
-    Args:
-        strength (float): See `_precondition`.
-
-    Returns:
-        PreconditioningMethod: A callable following the `PreconditioningMethod` protocol.
-    """
-
-    def method(context: PreconditioningContext) -> np.ndarray:
-        return _precondition(context.isotonic_result.x, context.isotonic_result.blocks, strength=strength)
-
-    return method
-
-
-def _sample_truncated_beta(
-    alpha: np.ndarray, beta: np.ndarray, low: np.ndarray, high: np.ndarray, rng: RandomState
-) -> np.ndarray:
-    q_low = betainc(alpha, beta, low)
-    q_high = betainc(alpha, beta, high)
-    sample = betaincinv(alpha, beta, rng.uniform(q_low, q_high))
-    # When alpha/beta are large relative to (high - low), betainc(alpha, beta, high) can saturate to exactly 1.0
-    # (or betainc(..., low) to exactly 0.0) in floating point, even though the true tail probability is merely
-    # very small, not zero. betaincinv at a saturated quantile then answers "where does the *unbounded*
-    # distribution reach this quantile", which can fall far outside [low, high] -- this is confirmed to happen at
-    # realistic alpha/beta magnitudes, not just adversarial ones (see dev/tests/test_truncated_beta_numerics.py).
-    # Clamping here is what keeps _gibbs's monotonicity guarantee intact.
-    return np.clip(sample, low, high)
-
-
-def _gibbs(  # noqa: PLR0913 # ignore too-many-args
-    y: np.ndarray,
-    alpha: np.ndarray,
-    beta: np.ndarray,
-    *,
-    increasing: bool,
-    rounds: int,
-    n_chains: int,
-    rng: RandomState,
-    keep_draws: bool,
-) -> tuple[np.ndarray, np.ndarray | None]:
-    draws = np.empty((n_chains, rounds, len(y)), dtype=y.dtype) if keep_draws else None
-
-    total = np.zeros_like(y)
-    for chain in range(n_chains):
-        u = np.empty(len(y) + 2, dtype=y.dtype)
-        u[0] = 0.0
-        u[1:-1] = y
-        u[-1] = 1.0
-
-        for round_ in range(rounds):
-            # block one
-            low = u[0:-2:2]
-            high = u[2::2]
-            if not increasing:
-                low, high = high, low
-            u[1:-1:2] = _sample_truncated_beta(alpha[0::2], beta[0::2], low, high, rng)
-            # block two
-            low = u[1:-2:2]
-            high = u[3::2]
-            if not increasing:
-                low, high = high, low
-            u[2:-1:2] = _sample_truncated_beta(alpha[1::2], beta[1::2], low, high, rng)
-            # accumulate
-            total += u[1:-1]
-            if draws is not None:
-                draws[chain, round_] = u[1:-1]
-    return total / (rounds * n_chains), draws
-
-
 @dataclass
 class GibbsDiagnostics:
     """Diagnostic information collected during a `diagnostics=True` fit.
@@ -294,8 +176,8 @@ class GibbsDiagnostics:
         draws (np.ndarray): Raw Gibbs draws, shape (n_chains, gibbs_rounds, n_thresholds).
         isotonic_result (IsotonicRegressionResult): The pooled isotonic regression solution (at `X_thresholds_`
             resolution) that preconditioning and Gibbs sampling were derived from; see `PreconditioningContext`.
-        preconditioned_y (np.ndarray): `isotonic_result`'s solution after preconditioning, i.e. the state each
-            Gibbs chain was seeded from.
+        preconditioned_y (np.ndarray): `isotonic_result`'s solution after preconditioning, i.e. the starting state of
+            the first chain. The default initializer uses the same state for every chain.
     """
 
     draws: np.ndarray
@@ -318,6 +200,10 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         n_chains: int | Literal["auto"] = "auto",
         *,
         preconditioning_method: Literal["linear"] | PreconditioningMethod = "linear",
+        initialization_method: MCMCInitializationMethod | None = None,
+        mcmc_sampler_method: MCMCSamplerMethod | None = None,
+        termination_method: MCMCTerminationMethod | None = None,
+        max_draws: int | None = None,
         diagnostics: bool = False,
         increasing: bool | Literal["auto"] = "auto",
         allow_fractional_y: bool = False,
@@ -339,6 +225,11 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
                 following the `PreconditioningMethod` protocol -- `Callable[[PreconditioningContext], np.ndarray]`
                 -- to define and test a different strategy without subclassing; see `docs/preconditioning.md`.
                 Defaults to "linear".
+            initialization_method (MCMCInitializationMethod | None): Select starting points for all chains.
+                None uses the configured preconditioning method.
+            mcmc_sampler_method (MCMCSamplerMethod | None): Generate posterior draws. None uses even/odd Gibbs sampling.
+            termination_method (MCMCTerminationMethod | None): Decide when to stop sampling. None uses gibbs_rounds.
+            max_draws (int | None): Optional hard limit on draws per chain, including any partial final batch.
             diagnostics (bool): Collect Gibbs sampling diagnostics during fit, exposed as `diagnostics_`
                 (`GibbsDiagnostics | None`). Defaults to False.
             increasing (bool | Literal["auto"]): Whether the relationship between X and y is increasing or
@@ -356,6 +247,10 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self.gibbs_rounds = gibbs_rounds
         self.n_chains = n_chains
         self.preconditioning_method = preconditioning_method
+        self.initialization_method = initialization_method
+        self.mcmc_sampler_method = mcmc_sampler_method
+        self.termination_method = termination_method
+        self.max_draws = max_draws
         self.diagnostics = diagnostics
         self.increasing = increasing
         self.allow_fractional_y = allow_fractional_y
@@ -396,6 +291,8 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             msg = f"gibbs_rounds must be a non-negative integer; got {rounds!r}"
             raise InvalidParameterError(msg)
 
+        self._validate_strategy_params()
+
         n_chains = self.n_chains
         if n_chains != "auto" and (isinstance(n_chains, bool) or not isinstance(n_chains, Integral) or n_chains < 1):
             msg = f'n_chains must be a positive integer or "auto"; got {n_chains!r}'
@@ -413,6 +310,24 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         if self.out_of_bounds not in {"nan", "clip", "raise"}:
             msg = f'out_of_bounds must be one of "nan", "clip" or "raise"; got {self.out_of_bounds!r}'
+            raise InvalidParameterError(msg)
+
+    def _validate_strategy_params(self) -> None:
+        for name, strategy_type in (
+            ("initialization_method", MCMCInitializationMethod),
+            ("mcmc_sampler_method", MCMCSamplerMethod),
+            ("termination_method", MCMCTerminationMethod),
+        ):
+            strategy = getattr(self, name)
+            if strategy is not None and not isinstance(strategy, strategy_type):
+                msg = f"{name} must be a {strategy_type.__name__} or None; got {strategy!r}"
+                raise InvalidParameterError(msg)
+
+        max_draws = self.max_draws
+        if max_draws is not None and (
+            isinstance(max_draws, bool) or not isinstance(max_draws, Integral) or max_draws < 1
+        ):
+            msg = f"max_draws must be a positive integer or None; got {max_draws!r}"
             raise InvalidParameterError(msg)
 
     def _check_input_data_shape(self, X: np.ndarray) -> None:
@@ -460,30 +375,29 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         n_chains = self.n_chains if self.n_chains != "auto" else (5 if self.diagnostics else 1)
 
-        preconditioning_method = (
-            _linear_preconditioning_method(strength=self.preconditioning_strength)
-            if self.preconditioning_method == "linear"
-            else self.preconditioning_method
-        )
-        preconditioning_context = PreconditioningContext(
-            isotonic_result=isotonic_result,
-            unique_y=unique_y,
-            unique_sample_weight=unique_sample_weight,
-            increasing=self.increasing_,
-        )
-        y_preconditioned = preconditioning_method(preconditioning_context)
-        y_result, draws = _gibbs(
-            y_preconditioned,
-            unique_alpha,
-            unique_beta,
-            increasing=self.increasing_,
-            rounds=self.gibbs_rounds,
-            n_chains=n_chains,
-            rng=rng,
-            keep_draws=self.diagnostics,
-        )
+        initialization = self.initialization_method
+        if initialization is not None or self.preconditioning_method == "linear":
+            if initialization is None:
+                initialization = LinearInitialization(strength=self.preconditioning_strength)
+            initial_points = initialization.initialize(n_chains, isotonic_result, rng)
+        else:
+            context = PreconditioningContext(isotonic_result, unique_y, unique_sample_weight, self.increasing_)
+            initial_points = np.repeat(self.preconditioning_method(context)[None, :], n_chains, axis=0)
+
+        if initial_points.shape != (n_chains, len(unique_X)):
+            msg = (
+                f"Initialization must return an array of shape {(n_chains, len(unique_X))}; got {initial_points.shape}"
+            )
+            raise ValueError(msg)
+
+        sampler_method = self.mcmc_sampler_method if self.mcmc_sampler_method is not None else GibbsSampler()
+        sampler = sampler_method.build(unique_alpha, unique_beta, rng, increasing=self.increasing_)
+        termination = self.termination_method
+        if termination is None:
+            termination = FixedDrawCount(rounds=self.gibbs_rounds)
+        y_result, draws = self._collect_draws(initial_points, sampler, termination)
         self.diagnostics_ = (
-            GibbsDiagnostics(draws=draws, isotonic_result=isotonic_result, preconditioned_y=y_preconditioned)
+            GibbsDiagnostics(draws=draws, isotonic_result=isotonic_result, preconditioned_y=initial_points[0])
             if draws is not None
             else None
         )
@@ -491,6 +405,44 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self.X_min_, self.X_max_ = np.min(unique_X), np.max(unique_X)
 
         return unique_X, y_result.astype(X.dtype)
+
+    def _collect_draws(
+        self, initial_points: np.ndarray, sampler: MCMCSamplerState, termination: MCMCTerminationMethod
+    ) -> tuple[np.ndarray, np.ndarray | None]:
+        n_chains, n_params = initial_points.shape
+        period = termination.period(n_params)
+        if isinstance(period, bool) or not isinstance(period, Integral) or period < 0:
+            msg = f"Termination period must be a non-negative integer; got {period!r}"
+            raise InvalidParameterError(msg)
+
+        total = np.zeros(n_params, dtype=np.result_type(initial_points, np.float64))
+        kept_draws = []
+        checker = termination.checker()
+        rounds = 0
+        points = initial_points
+        while period:
+            batch_size = period if self.max_draws is None else min(period, self.max_draws - rounds)
+            draws = sampler.sample(points, batch_size)
+            if draws.shape != (n_chains, batch_size, n_params):
+                msg = f"Sampler must return an array of shape {(n_chains, batch_size, n_params)}; got {draws.shape}"
+                raise ValueError(msg)
+            for chain in draws:
+                for draw in chain:
+                    total += draw
+            if self.diagnostics:
+                kept_draws.append(draws)
+            rounds += batch_size
+            if rounds == self.max_draws or checker(draws):
+                break
+            points = draws[:, -1, :]
+
+        recorded = None
+        if self.diagnostics:
+            if not kept_draws:
+                recorded = np.empty((n_chains, 0, n_params), dtype=initial_points.dtype)
+            else:
+                recorded = kept_draws[0] if len(kept_draws) == 1 else np.concatenate(kept_draws, axis=1)
+        return total / (rounds * n_chains), recorded
 
     def fit(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None) -> Self:
         """Fit the model using X, y as training data.
