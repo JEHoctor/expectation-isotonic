@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 class MCMCInitializationMethod(ABC):
     """Strategy for selecting initial points for the MCMC sampler."""
 
+    __slots__ = ()
+
     @abstractmethod
     def initialize(self, n: int, isotonic_result: IsotonicRegressionResult, rng: RandomState) -> np.ndarray:
         """Returns initial points for the MCMC sampler."""

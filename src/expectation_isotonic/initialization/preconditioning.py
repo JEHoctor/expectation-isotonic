@@ -50,7 +50,7 @@ def _precondition(y: np.ndarray, blocks: np.ndarray, *, strength: float) -> np.n
     return y_out
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class PreconditioningContext:
     """Everything a preconditioning method needs to turn a pooled isotonic solution into a Gibbs sampling seed.
 
@@ -74,13 +74,14 @@ class PreconditioningContext:
 PreconditioningMethod = Callable[[PreconditioningContext], np.ndarray]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class LinearInitialization(MCMCInitializationMethod):
     """Initialize each chain from the same linear ramp through the isotonic pools."""
 
     strength: float = 2 / 3
 
-    def initialize(self, n: int, isotonic_result: IsotonicRegressionResult, rng: RandomState) -> np.ndarray:  # noqa: ARG002
+    def initialize(self, n: int, isotonic_result: IsotonicRegressionResult, rng: RandomState) -> np.ndarray:
         """Repeat the linearly preconditioned fit once per chain."""
+        del rng
         seed = _precondition(isotonic_result.x, isotonic_result.blocks, strength=self.strength)
         return np.repeat(seed[None, :], n, axis=0)

@@ -22,7 +22,8 @@ if TYPE_CHECKING:
 
 
 class _ZeroInitialization(MCMCInitializationMethod):
-    def initialize(self, n: int, isotonic_result: IsotonicRegressionResult, rng: RandomState) -> np.ndarray:  # noqa: ARG002
+    def initialize(self, n: int, isotonic_result: IsotonicRegressionResult, rng: RandomState) -> np.ndarray:
+        del rng
         return np.zeros((n, len(isotonic_result.x)))
 
 
@@ -35,17 +36,19 @@ class _IncrementSampler(MCMCSamplerState):
 class _IncrementMethod(MCMCSamplerMethod):
     def build(
         self,
-        alpha: np.ndarray,  # noqa: ARG002
-        beta: np.ndarray,  # noqa: ARG002
-        rng: RandomState,  # noqa: ARG002
+        alpha: np.ndarray,
+        beta: np.ndarray,
+        rng: RandomState,
         *,
-        increasing: bool,  # noqa: ARG002
+        increasing: bool,
     ) -> MCMCSamplerState:
+        del alpha, beta, rng, increasing
         return _IncrementSampler()
 
 
 class _SecondBatch(MCMCTerminationMethod):
-    def period(self, n_params: int) -> int:  # noqa: ARG002
+    def period(self, n_params: int) -> int:
+        del n_params
         return 2
 
     def checker(self) -> Callable[[np.ndarray], bool]:

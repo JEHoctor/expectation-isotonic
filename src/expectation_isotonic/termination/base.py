@@ -14,6 +14,8 @@ if TYPE_CHECKING:
 class MCMCTerminationMethod(ABC):
     """Strategy for detecting termination/convergence of the MCMC sampler."""
 
+    __slots__ = ()
+
     @abstractmethod
     def period(self, n_params: int) -> int:
         """Number of draws to compute between each check, and before the first check."""

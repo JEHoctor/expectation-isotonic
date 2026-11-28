@@ -69,13 +69,14 @@ The fit pipeline in `ExpectationIsotonicRegression._build_y` is:
 4. **Initialize** — `initialization/preconditioning.py` turns flat PAVA pools into ramps and repeats the result
    across chains. A custom `PreconditioningMethod` still receives a `PreconditioningContext` with the isotonic fit,
    unique targets, weights, and direction. An explicit `initialization_method` supplies the starting array directly.
-5. **Sample and stop** — `sampling/gibbs.py` uses even/odd index groups. Each parameter is drawn from its beta
+5. **Sample** — `sampling/gibbs.py` uses even/odd index groups. Each parameter is drawn from its beta
    posterior truncated to its neighbors' current values via inverse CDF. Clipping keeps draws within the bounds
    even when `betainc` saturates to 0 or 1 (see `dev/tests/test_truncated_beta_numerics.py`).
-   The estimator coordinates batches of draws and checks termination between batches. By default,
-   `termination/fixed.py` requests one batch of `gibbs_rounds` per chain. With diagnostics enabled, the estimator
-   retains draws, the isotonic fit, and the first chain's starting curve in `diagnostics_`.
-6. **Build predictor** — the posterior mean at each unique X becomes `X_thresholds_`/`y_thresholds_` and `_build_f`
+   With diagnostics enabled, the estimator retains draws, the isotonic fit, and the first chain's starting curve
+   in `diagnostics_`.
+6. **Terminate** — the estimator checks the termination strategy between batches. By default, `termination/fixed.py`
+   requests one batch of `gibbs_rounds` per chain.
+7. **Build predictor** — the posterior mean at each unique X becomes `X_thresholds_`/`y_thresholds_` and `_build_f`
    installs a linear `interp1d` (rebuilt on unpickle, since `f_` is dropped from state).
 
 Several defensive `[0, 1]` clamps (`_make_unique`, `_isotonic_regression`, `sample_truncated_beta`) exist because

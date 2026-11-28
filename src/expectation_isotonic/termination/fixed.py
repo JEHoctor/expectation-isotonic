@@ -13,14 +13,15 @@ if TYPE_CHECKING:
     import numpy as np
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class FixedDrawCount(MCMCTerminationMethod):
     """Request a single batch containing the configured number of draws per chain."""
 
     rounds: int = 1_000
 
-    def period(self, n_params: int) -> int:  # noqa: ARG002
+    def period(self, n_params: int) -> int:
         """Check after the requested number of rounds."""
+        del n_params
         return self.rounds
 
     def checker(self) -> Callable[[np.ndarray], bool]:

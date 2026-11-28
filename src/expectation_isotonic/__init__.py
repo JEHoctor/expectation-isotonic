@@ -165,7 +165,7 @@ def _make_unique(
     return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1]
 
 
-@dataclass
+@dataclass(slots=True)
 class GibbsDiagnostics:
     """Diagnostic information collected during a `diagnostics=True` fit.
 

@@ -13,6 +13,8 @@ if TYPE_CHECKING:
 class MCMCSamplerState(ABC):
     """MCMC sampler for a specific set of alpha and beta parameters. Usually built by an MCMCSamplerMethod."""
 
+    __slots__ = ()
+
     @abstractmethod
     def sample(self, initial_points: np.ndarray, rounds: int) -> np.ndarray:
         """Computes MCMC draws from the posterior distribution.
@@ -30,6 +32,8 @@ class MCMCSamplerState(ABC):
 
 class MCMCSamplerMethod(ABC):
     """An MCMC sampler, i.e. a strategy for sampling from the posterior distribution."""
+
+    __slots__ = ()
 
     @abstractmethod
     def build(self, alpha: np.ndarray, beta: np.ndarray, rng: RandomState, *, increasing: bool) -> MCMCSamplerState:

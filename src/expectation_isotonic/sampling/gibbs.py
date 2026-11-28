@@ -29,7 +29,7 @@ def _sample_truncated_beta(
     return np.clip(sample, low, high)
 
 
-@dataclass
+@dataclass(slots=True)
 class GibbsSamplerState(MCMCSamplerState):
     """Run Gibbs sweeps for a particular posterior and random state."""
 
