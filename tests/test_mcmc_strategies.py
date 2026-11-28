@@ -9,9 +9,9 @@ import pytest
 from sklearn.base import clone
 
 from expectation_isotonic import ExpectationIsotonicRegression
-from expectation_isotonic.initialization.base import MCMCInitializationMethod
-from expectation_isotonic.sampling.base import MCMCSamplerMethod, MCMCSamplerState
-from expectation_isotonic.termination.base import MCMCTerminationMethod
+from expectation_isotonic.initialization import MCMCInitializationMethod
+from expectation_isotonic.sampling import MCMCSamplerMethod, MCMCSamplerState
+from expectation_isotonic.termination import MCMCTerminationMethod
 
 if TYPE_CHECKING:
     from collections.abc import Callable

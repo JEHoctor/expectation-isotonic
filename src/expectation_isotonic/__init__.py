@@ -16,19 +16,16 @@ from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin
 from sklearn.utils import check_array, check_consistent_length, check_random_state
 from sklearn.utils.validation import check_is_fitted
 
-from expectation_isotonic.initialization.base import MCMCInitializationMethod
+from expectation_isotonic.initialization import LinearInitialization, MCMCInitializationMethod
 from expectation_isotonic.initialization.preconditioning import (
-    LinearInitialization,
     PreconditioningContext,
     PreconditioningMethod,
 )
 from expectation_isotonic.isotonic import IsotonicRegressionResult, _isotonic_regression
 from expectation_isotonic.isotonic import _pool_log_loss as _pool_log_loss
-from expectation_isotonic.sampling.base import MCMCSamplerMethod, MCMCSamplerState
-from expectation_isotonic.sampling.gibbs import GibbsSampler
+from expectation_isotonic.sampling import GibbsSampler, MCMCSamplerMethod, MCMCSamplerState
 from expectation_isotonic.sampling.gibbs import _sample_truncated_beta as _sample_truncated_beta
-from expectation_isotonic.termination.base import MCMCTerminationMethod
-from expectation_isotonic.termination.fixed import FixedDrawCount
+from expectation_isotonic.termination import FixedDrawCount, MCMCTerminationMethod
 
 if TYPE_CHECKING:
     from collections.abc import Callable
