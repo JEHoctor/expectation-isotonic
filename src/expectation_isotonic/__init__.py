@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 from itertools import chain
-from numbers import Integral, Real
+from numbers import Integral
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 import numpy as np
@@ -14,16 +15,13 @@ import numpy as np
 from numpy.random import RandomState  # noqa: TC002
 from scipy import interpolate
 from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.utils import check_array, check_consistent_length, check_random_state
 from sklearn.utils.validation import check_is_fitted
 
 from expectation_isotonic.initialization import LinearInitialization, MCMCInitializationMethod
-from expectation_isotonic.initialization.preconditioning import (
-    PreconditioningContext,
-    PreconditioningMethod,
-)
-from expectation_isotonic.isotonic import IsotonicRegressionResult, _isotonic_regression
-from expectation_isotonic.sampling import GibbsSampler, MCMCSamplerMethod, MCMCSamplerState
+from expectation_isotonic.isotonic import IsotonicRegressionResult, isotonic_regression
+from expectation_isotonic.sampling import GibbsSampler, MCMCSamplerMethod
 from expectation_isotonic.termination import FixedDrawCount, MCMCTerminationMethod
 
 if TYPE_CHECKING:
@@ -40,9 +38,17 @@ __all__ = [
     "GibbsDiagnostics",
     "InvalidParameterError",
     "IsotonicRegressionResult",
-    "PreconditioningContext",
-    "PreconditioningMethod",
+    "MCMCConvergenceError",
 ]
+
+
+_DEFAULT_INITIALIZATION_METHOD = LinearInitialization()
+_DEFAULT_MCMC_SAMPLER_METHOD = GibbsSampler()
+_DEFAULT_TERMINATION_METHOD = FixedDrawCount(rounds=1_000, batch_size=1_000)
+
+
+class MCMCConvergenceError(RuntimeError):
+    """The draw budget was exhausted before termination, but the fitted predictor is available."""
 
 
 class InvalidParameterError(ValueError, TypeError):
@@ -169,16 +175,14 @@ class GibbsDiagnostics:
     """Diagnostic information collected during a `diagnostics=True` fit.
 
     Attributes:
-        draws (np.ndarray): Raw Gibbs draws, shape (n_chains, gibbs_rounds, n_thresholds).
-        isotonic_result (IsotonicRegressionResult): The pooled isotonic regression solution (at `X_thresholds_`
-            resolution) that preconditioning and Gibbs sampling were derived from; see `PreconditioningContext`.
-        preconditioned_y (np.ndarray): `isotonic_result`'s solution after preconditioning, i.e. the starting state of
-            the first chain. The default initializer uses the same state for every chain.
+        draws (np.ndarray): Posterior draws of shape (n_chains, n_draws, n_thresholds).
+        isotonic_result (IsotonicRegressionResult): The pooled isotonic regression solution at threshold resolution.
+        initial_points (np.ndarray): Starting states of shape (n_chains, n_thresholds).
     """
 
     draws: np.ndarray
     isotonic_result: IsotonicRegressionResult
-    preconditioned_y: np.ndarray
+    initial_points: np.ndarray
 
 
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
@@ -187,19 +191,25 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
     Fits a monotonic curve relating X to the expectation of a Bernoulli-distributed y (e.g. post-hoc calibration of a
     classifier's scores to probabilities), using Gibbs sampling over the posterior of a truncated-beta model at each
     unique X value rather than returning a single point estimate.
+
+    Attributes:
+        converged_ (bool): Whether the termination checker accepted the final draw batch.
+        n_draws_ (int): Number of draws collected per chain.
+
+    For GridSearchCV, set on_nonconvergence="warn" and add a scorer with signature (estimator, X, y)
+    that returns float(estimator.converged_). Include it alongside a predictive scorer to record
+    convergence for every candidate and split.
     """
 
     def __init__(  # noqa: PLR0913 # ignore too-many-args
         self,
-        preconditioning_strength: float = 2 / 3,
-        gibbs_rounds: int = 1_000,
-        n_chains: int | Literal["auto"] = "auto",
         *,
-        preconditioning_method: Literal["linear"] | PreconditioningMethod = "linear",
-        initialization_method: MCMCInitializationMethod | None = None,
-        mcmc_sampler_method: MCMCSamplerMethod | None = None,
-        termination_method: MCMCTerminationMethod | None = None,
-        max_draws: int | None = None,
+        initialization_method: MCMCInitializationMethod = _DEFAULT_INITIALIZATION_METHOD,
+        mcmc_sampler_method: MCMCSamplerMethod = _DEFAULT_MCMC_SAMPLER_METHOD,
+        termination_method: MCMCTerminationMethod = _DEFAULT_TERMINATION_METHOD,
+        n_chains: int | Literal["auto"] = "auto",
+        max_draws: int = 1_000_000,
+        on_nonconvergence: Literal["raise", "warn"] = "raise",
         diagnostics: bool = False,
         increasing: bool | Literal["auto"] = "auto",
         allow_fractional_y: bool = False,
@@ -209,23 +219,14 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         """Initialize the estimator.
 
         Args:
-            preconditioning_strength (float): Fraction of each jump in the input removed by preconditioning before
-                Gibbs sampling. Must be between 0 and 1. Only consulted when `preconditioning_method="linear"`.
-                Defaults to 2/3.
-            gibbs_rounds (int): Number of Gibbs sampling rounds per chain. Defaults to 1_000.
-            n_chains (int | Literal["auto"]): Number of Gibbs sampling chains. If "auto", uses 1 chain when
-                diagnostics is "none", otherwise 5. Defaults to "auto".
-            preconditioning_method (Literal["linear"] | PreconditioningMethod): How to turn the pooled isotonic
-                solution into the state Gibbs sampling starts from. "linear" is the built-in fixed-strength ramp
-                (see `_precondition`, sized by `preconditioning_strength`). Alternatively, pass a callable
-                following the `PreconditioningMethod` protocol -- `Callable[[PreconditioningContext], np.ndarray]`
-                -- to define and test a different strategy without subclassing; see `docs/preconditioning.md`.
-                Defaults to "linear".
-            initialization_method (MCMCInitializationMethod | None): Select starting points for all chains.
-                None uses the configured preconditioning method.
-            mcmc_sampler_method (MCMCSamplerMethod | None): Generate posterior draws. None uses even/odd Gibbs sampling.
-            termination_method (MCMCTerminationMethod | None): Decide when to stop sampling. None uses gibbs_rounds.
-            max_draws (int | None): Optional hard limit on draws per chain, including any partial final batch.
+            initialization_method (MCMCInitializationMethod): Select starting points for all chains.
+                Defaults to linear preconditioning.
+            mcmc_sampler_method (MCMCSamplerMethod): Generate posterior draws. Defaults to even/odd Gibbs sampling.
+            termination_method (MCMCTerminationMethod): Decide when to stop. Defaults to 1,000 draws per chain.
+            n_chains (int | Literal["auto"]): Number of chains. "auto" uses five with diagnostics and one otherwise.
+            max_draws (int): Positive hard limit on draws per chain. Defaults to 1,000,000.
+            on_nonconvergence (Literal["raise", "warn"]): Raise MCMCConvergenceError or emit ConvergenceWarning
+                after fitting if the termination checker rejects the last allowed batch. Defaults to "raise".
             diagnostics (bool): Collect Gibbs sampling diagnostics during fit, exposed as `diagnostics_`
                 (`GibbsDiagnostics | None`). Defaults to False.
             increasing (bool | Literal["auto"]): Whether the relationship between X and y is increasing or
@@ -239,14 +240,12 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
                 seen during fit. Defaults to "nan".
             random_state (int | RandomState | None): Controls the randomness of the Gibbs sampler. Defaults to None.
         """
-        self.preconditioning_strength = preconditioning_strength
-        self.gibbs_rounds = gibbs_rounds
         self.n_chains = n_chains
-        self.preconditioning_method = preconditioning_method
         self.initialization_method = initialization_method
         self.mcmc_sampler_method = mcmc_sampler_method
         self.termination_method = termination_method
         self.max_draws = max_draws
+        self.on_nonconvergence = on_nonconvergence
         self.diagnostics = diagnostics
         self.increasing = increasing
         self.allow_fractional_y = allow_fractional_y
@@ -273,22 +272,6 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         Raises:
             InvalidParameterError: If any parameter is outside its documented domain.
         """
-        strength = self.preconditioning_strength
-        if isinstance(strength, bool) or not isinstance(strength, Real) or not 0.0 <= strength <= 1.0:
-            msg = f"preconditioning_strength must be a real number in [0, 1]; got {strength!r}"
-            raise InvalidParameterError(msg)
-
-        if self.preconditioning_method != "linear" and not callable(self.preconditioning_method):
-            msg = f'preconditioning_method must be "linear" or a callable; got {self.preconditioning_method!r}'
-            raise InvalidParameterError(msg)
-
-        rounds = self.gibbs_rounds
-        if isinstance(rounds, bool) or not isinstance(rounds, Integral) or rounds < 0:
-            msg = f"gibbs_rounds must be a non-negative integer; got {rounds!r}"
-            raise InvalidParameterError(msg)
-
-        self._validate_strategy_params()
-
         n_chains = self.n_chains
         if n_chains != "auto" and (isinstance(n_chains, bool) or not isinstance(n_chains, Integral) or n_chains < 1):
             msg = f'n_chains must be a positive integer or "auto"; got {n_chains!r}'
@@ -308,22 +291,23 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             msg = f'out_of_bounds must be one of "nan", "clip" or "raise"; got {self.out_of_bounds!r}'
             raise InvalidParameterError(msg)
 
-    def _validate_strategy_params(self) -> None:
         for name, strategy_type in (
             ("initialization_method", MCMCInitializationMethod),
             ("mcmc_sampler_method", MCMCSamplerMethod),
             ("termination_method", MCMCTerminationMethod),
         ):
             strategy = getattr(self, name)
-            if strategy is not None and not isinstance(strategy, strategy_type):
-                msg = f"{name} must be a {strategy_type.__name__} or None; got {strategy!r}"
+            if not isinstance(strategy, strategy_type):
+                msg = f"{name} must be a {strategy_type.__name__}; got {strategy!r}"
                 raise InvalidParameterError(msg)
 
         max_draws = self.max_draws
-        if max_draws is not None and (
-            isinstance(max_draws, bool) or not isinstance(max_draws, Integral) or max_draws < 1
-        ):
-            msg = f"max_draws must be a positive integer or None; got {max_draws!r}"
+        if isinstance(max_draws, bool) or not isinstance(max_draws, Integral) or max_draws < 1:
+            msg = f"max_draws must be a positive integer; got {max_draws!r}"
+            raise InvalidParameterError(msg)
+
+        if self.on_nonconvergence not in ("raise", "warn"):
+            msg = f'on_nonconvergence must be "raise" or "warn"; got {self.on_nonconvergence!r}'
             raise InvalidParameterError(msg)
 
     def _check_input_data_shape(self, X: np.ndarray) -> None:
@@ -361,88 +345,48 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         unique_X, unique_y, unique_sample_weight, unique_alpha, unique_beta = _make_unique(X, y, sample_weight_)
 
         if self.increasing == "auto":
-            increasing_result = _isotonic_regression(unique_y, unique_sample_weight, increasing=True)
-            decreasing_result = _isotonic_regression(unique_y, unique_sample_weight, increasing=False)
+            increasing_result = isotonic_regression(unique_y, unique_sample_weight, increasing=True)
+            decreasing_result = isotonic_regression(unique_y, unique_sample_weight, increasing=False)
             self.increasing_ = increasing_result.total_log_loss <= decreasing_result.total_log_loss
             isotonic_result = increasing_result if self.increasing_ else decreasing_result
         else:
             self.increasing_ = self.increasing
-            isotonic_result = _isotonic_regression(unique_y, unique_sample_weight, increasing=self.increasing_)
+            isotonic_result = isotonic_regression(unique_y, unique_sample_weight, increasing=self.increasing_)
 
         n_chains = self.n_chains if self.n_chains != "auto" else (5 if self.diagnostics else 1)
 
-        initialization = self.initialization_method
-        if initialization is not None or self.preconditioning_method == "linear":
-            if initialization is None:
-                initialization = LinearInitialization(strength=self.preconditioning_strength)
-            initial_points = initialization.initialize(n_chains, isotonic_result, rng)
-        else:
-            context = PreconditioningContext(isotonic_result, unique_y, unique_sample_weight, self.increasing_)
-            initial_points = np.repeat(self.preconditioning_method(context)[None, :], n_chains, axis=0)
+        initial_points = self.initialization_method.initialize(n_chains, isotonic_result, rng)
+        sampler = self.mcmc_sampler_method.build(unique_alpha, unique_beta, rng, increasing=self.increasing_)
+        period = self.termination_method.period(len(unique_X))
+        checker = self.termination_method.checker()
 
-        if initial_points.shape != (n_chains, len(unique_X)):
-            msg = (
-                f"Initialization must return an array of shape {(n_chains, len(unique_X))}; got {initial_points.shape}"
-            )
-            raise ValueError(msg)
-
-        sampler_method = self.mcmc_sampler_method if self.mcmc_sampler_method is not None else GibbsSampler()
-        sampler = sampler_method.build(unique_alpha, unique_beta, rng, increasing=self.increasing_)
-        termination = self.termination_method
-        if termination is None:
-            termination = FixedDrawCount(rounds=self.gibbs_rounds, batch_size=self.gibbs_rounds)
-        y_result, draws = self._collect_draws(initial_points, sampler, termination)
-        self.diagnostics_ = (
-            GibbsDiagnostics(draws=draws, isotonic_result=isotonic_result, preconditioned_y=initial_points[0])
-            if draws is not None
-            else None
-        )
-
-        self.X_min_, self.X_max_ = np.min(unique_X), np.max(unique_X)
-
-        return unique_X, y_result.astype(X.dtype)
-
-    def _collect_draws(
-        self, initial_points: np.ndarray, sampler: MCMCSamplerState, termination: MCMCTerminationMethod
-    ) -> tuple[np.ndarray, np.ndarray | None]:
-        n_chains, n_params = initial_points.shape
-        period = termination.period(n_params)
-        if isinstance(period, bool) or not isinstance(period, Integral) or period < 0:
-            msg = f"Termination period must be a non-negative integer; got {period!r}"
-            raise InvalidParameterError(msg)
-
-        draw_limit = self.max_draws
-        if isinstance(termination, FixedDrawCount):
-            draw_limit = termination.rounds if draw_limit is None else min(draw_limit, termination.rounds)
-
-        total = np.zeros(n_params, dtype=np.result_type(initial_points, np.float64))
-        kept_draws = []
-        checker = termination.checker()
-        rounds = 0
         points = initial_points
-        while period and rounds != draw_limit:
-            batch_size = period if draw_limit is None else min(period, draw_limit - rounds)
+        total = np.zeros(len(unique_X), dtype=np.float64)
+        kept_draws = []
+        rounds = 0
+        converged = False
+        while not converged and rounds < self.max_draws:
+            batch_size = min(period, self.max_draws - rounds)
             draws = sampler.sample(points, batch_size)
-            if draws.shape != (n_chains, batch_size, n_params):
-                msg = f"Sampler must return an array of shape {(n_chains, batch_size, n_params)}; got {draws.shape}"
-                raise ValueError(msg)
             for draw in chain.from_iterable(draws):
                 total += draw
+            rounds += batch_size
+            converged = checker(draws)
             if self.diagnostics:
                 kept_draws.append(draws)
-            rounds += batch_size
-            if (rounds != self.max_draws or isinstance(termination, FixedDrawCount)) and checker(draws):
-                break
             points = draws[:, -1, :].copy()
             del draw, draws
 
-        recorded = None
-        if self.diagnostics:
-            if not kept_draws:
-                recorded = np.empty((n_chains, 0, n_params), dtype=initial_points.dtype)
-            else:
-                recorded = kept_draws[0] if len(kept_draws) == 1 else np.concatenate(kept_draws, axis=1)
-        return total / (rounds * n_chains), recorded
+        self.n_draws_ = rounds
+        self.converged_ = converged
+        self.diagnostics_ = None
+        if kept_draws:
+            recorded = kept_draws[0] if len(kept_draws) == 1 else np.concatenate(kept_draws, axis=1)
+            self.diagnostics_ = GibbsDiagnostics(
+                draws=recorded, isotonic_result=isotonic_result, initial_points=initial_points
+            )
+        self.X_min_, self.X_max_ = np.min(unique_X), np.max(unique_X)
+        return unique_X, (total / (rounds * n_chains)).astype(X.dtype)
 
     def fit(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None) -> Self:
         """Fit the model using X, y as training data.
@@ -461,6 +405,8 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         Raises:
             InvalidParameterError: If a constructor parameter is outside its documented domain.
             ValueError: If y falls outside the set of values allowed by `allow_fractional_y`.
+            MCMCConvergenceError: If the draw cap is reached without convergence and on_nonconvergence is "raise".
+                The estimator remains fitted using the draws collected.
         """
         self._validate_params()
         X = check_array(X, input_name="X", dtype=[np.float64, np.float32], accept_sparse=False, ensure_2d=False)
@@ -489,6 +435,11 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self.X_thresholds_, self.y_thresholds_ = X, y
 
         self._build_f(X, y)
+        if not self.converged_:
+            msg = f"MCMC did not converge after {self.n_draws_} draws per chain (max_draws={self.max_draws})."
+            if self.on_nonconvergence == "raise":
+                raise MCMCConvergenceError(msg)
+            warnings.warn(msg, ConvergenceWarning, stacklevel=2)
         return self
 
     def _transform(self, X: np.ndarray) -> np.ndarray:

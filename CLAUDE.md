@@ -63,24 +63,26 @@ The fit pipeline in `ExpectationIsotonicRegression._build_y` is:
 2. **Deduplicate** — `_make_unique` sorts/merges duplicate X values (eps-tolerant, so X is kept in its own dtype
    while y is forced to float64) and returns per-unique-X weighted-mean y, summed weight, and the beta-posterior shape
    parameters `alpha`/`beta` (each initialized to 1, incremented by `y*w` and `(1-y)*w`).
-3. **Isotonic fit** — `_isotonic_regression` wraps `scipy.optimize.isotonic_regression` with a [0, 1] clamp; it is
+3. **Isotonic fit** — `isotonic_regression` wraps `scipy.optimize.isotonic_regression` with a [0, 1] clamp; it is
    run both increasing and decreasing and `_pool_log_loss` (computed directly from PAVA's pools via binary entropy)
    picks the lower total loss when `increasing="auto"`, with ties going to increasing.
 4. **Initialize** — `initialization/preconditioning.py` turns flat PAVA pools into ramps and repeats the result
-   across chains. A custom `PreconditioningMethod` still receives a `PreconditioningContext` with the isotonic fit,
-   unique targets, weights, and direction. An explicit `initialization_method` supplies the starting array directly.
+   across chains. Custom initialization strategies receive the isotonic fit and return one starting state per chain.
 5. **Sample** — `sampling/gibbs.py` uses even/odd index groups. Each parameter is drawn from its beta
    posterior truncated to its neighbors' current values via inverse CDF. Clipping keeps draws within the bounds
    even when `betainc` saturates to 0 or 1 (see `dev/tests/test_truncated_beta_numerics.py`).
-   With diagnostics enabled, the estimator retains draws, the isotonic fit, and the first chain's starting curve
+   With diagnostics enabled, the estimator retains draws, the isotonic fit, and every chain's starting curve
    in `diagnostics_`.
 6. **Terminate** — the estimator checks the termination strategy between batches. By default, `termination/fixed.py`
-   requests one batch of `gibbs_rounds` per chain. Pass `FixedDrawCount(rounds=..., batch_size=...)` to
-   set the total and batch size independently.
+   requests 1,000 draws per chain in one batch. `FixedDrawCount(rounds=..., batch_size=...)` stops at the first
+   check at or above its requested draw count. The estimator caps draws at `max_draws` per chain and records
+   the outcome in `converged_` and `n_draws_`. If the checker rejects the final batch, the predictor is fitted
+   from the available draws and `fit()` raises `MCMCConvergenceError` or emits `ConvergenceWarning` according to
+   `on_nonconvergence`.
 7. **Build predictor** — the posterior mean at each unique X becomes `X_thresholds_`/`y_thresholds_` and `_build_f`
    installs a linear `interp1d` (rebuilt on unpickle, since `f_` is dropped from state).
 
-Several defensive `[0, 1]` clamps (`_make_unique`, `_isotonic_regression`, `sample_truncated_beta`) exist because
+Several defensive `[0, 1]` clamps (`_make_unique`, `isotonic_regression`, `sample_truncated_beta`) exist because
 downstream `entr`/`log` calls turn a 1-ULP overshoot into NaN; don't remove them.
 
 ## Architecture of the dev workbench

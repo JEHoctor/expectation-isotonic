@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class FixedDrawCount(MCMCTerminationMethod):
-    """Stop after `rounds` draws per chain, checking every `batch_size` draws."""
+    """Stop at the first check with at least `rounds` draws per chain."""
 
     rounds: int
     batch_size: int
@@ -24,12 +24,9 @@ class FixedDrawCount(MCMCTerminationMethod):
     def __post_init__(self) -> None:
         """Validate the total and the sampling period."""
         for name, value in (("rounds", self.rounds), ("batch_size", self.batch_size)):
-            if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
-                msg = f"{name} must be a non-negative integer; got {value!r}"
+            if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
+                msg = f"{name} must be a positive integer; got {value!r}"
                 raise ValueError(msg)
-        if self.rounds and not self.batch_size:
-            msg = "batch_size must be positive when rounds is positive"
-            raise ValueError(msg)
 
     def period(self, n_params: int) -> int:
         """Check after the requested number of rounds."""

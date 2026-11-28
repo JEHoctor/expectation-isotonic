@@ -10,6 +10,7 @@ import pytest
 from matplotlib.axes import Axes
 from sklearn.exceptions import NotFittedError
 
+from expectation_isotonic.termination import FixedDrawCount
 from expectation_isotonic_dev.dev_eir import DevEIR
 
 
@@ -27,7 +28,7 @@ def data() -> tuple[np.ndarray, np.ndarray]:
 def test_diagnostics_defaults_to_true(data: tuple[np.ndarray, np.ndarray]) -> None:
     """Unlike ExpectationIsotonicRegression, DevEIR should collect diagnostics by default."""
     X, y = data
-    model = DevEIR(gibbs_rounds=10, random_state=0).fit(X, y)
+    model = DevEIR(termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0).fit(X, y)
     assert model.diagnostics_ is not None
     assert model.diagnostics_.draws.shape == (5, 10, len(model.X_thresholds_))
 
@@ -35,7 +36,7 @@ def test_diagnostics_defaults_to_true(data: tuple[np.ndarray, np.ndarray]) -> No
 def test_out_of_bounds_defaults_to_clip(data: tuple[np.ndarray, np.ndarray]) -> None:
     """Unlike ExpectationIsotonicRegression, DevEIR should clip out-of-range predict() inputs rather than NaN them."""
     X, y = data
-    model = DevEIR(gibbs_rounds=10, random_state=0).fit(X, y)
+    model = DevEIR(termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0).fit(X, y)
     far_outside = np.array([X.min() - 100.0, X.max() + 100.0])
     predictions = model.predict(far_outside)
     assert np.all(np.isfinite(predictions))
@@ -47,7 +48,7 @@ def test_allow_fractional_y_defaults_to_false(data: tuple[np.ndarray, np.ndarray
     fractional_y = y.copy()
     fractional_y[0] = 0.5
     with pytest.raises(ValueError, match="allow_fractional_y"):
-        DevEIR(gibbs_rounds=10, random_state=0).fit(X, fractional_y)
+        DevEIR(termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0).fit(X, fractional_y)
 
 
 def test_defaults_are_overridable(data: tuple[np.ndarray, np.ndarray]) -> None:
@@ -56,7 +57,11 @@ def test_defaults_are_overridable(data: tuple[np.ndarray, np.ndarray]) -> None:
     fractional_y = y.copy()
     fractional_y[0] = 0.5
     model = DevEIR(
-        gibbs_rounds=10, diagnostics=False, allow_fractional_y=True, out_of_bounds="nan", random_state=0
+        termination_method=FixedDrawCount(rounds=10, batch_size=10),
+        diagnostics=False,
+        allow_fractional_y=True,
+        out_of_bounds="nan",
+        random_state=0,
     ).fit(X, fractional_y)
     assert model.diagnostics_ is None
     far_outside = np.array([X.min() - 100.0])
@@ -67,7 +72,9 @@ def test_get_arviz_returns_posterior_group_with_expected_shape(data: tuple[np.nd
     """get_arviz() should expose the raw Gibbs draws as an ArviZ DataTree with (chain, draw, y_point) dims."""
     X, y = data
     gibbs_rounds = 15
-    model = DevEIR(gibbs_rounds=gibbs_rounds, random_state=0).fit(X, y)
+    model = DevEIR(termination_method=FixedDrawCount(rounds=gibbs_rounds, batch_size=gibbs_rounds), random_state=0).fit(
+        X, y
+    )
 
     datatree = model.get_arviz()
 
@@ -95,7 +102,7 @@ def test_get_arviz_without_diagnostics_raises(data: tuple[np.ndarray, np.ndarray
 def test_plot_gibbs_chains_pca_returns_axes(data: tuple[np.ndarray, np.ndarray]) -> None:
     """plot_gibbs_chains_pca() should work directly on an already-fitted model, with no separate fitting step."""
     X, y = data
-    model = DevEIR(gibbs_rounds=10, random_state=0).fit(X, y)
+    model = DevEIR(termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0).fit(X, y)
 
     ax = model.plot_gibbs_chains_pca(random_state=0)
 
@@ -105,7 +112,7 @@ def test_plot_gibbs_chains_pca_returns_axes(data: tuple[np.ndarray, np.ndarray])
 def test_plot_gibbs_chains_pacmap_returns_axes(data: tuple[np.ndarray, np.ndarray]) -> None:
     """plot_gibbs_chains_pacmap() should work directly on an already-fitted model, with no separate fitting step."""
     X, y = data
-    model = DevEIR(gibbs_rounds=10, random_state=0).fit(X, y)
+    model = DevEIR(termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0).fit(X, y)
 
     ax = model.plot_gibbs_chains_pacmap(random_state=0)
 
@@ -131,7 +138,7 @@ def test_plot_gibbs_chains_pacmap_without_diagnostics_raises(data: tuple[np.ndar
 def test_plot_gibbs_chains_pca_3d_returns_figure(data: tuple[np.ndarray, np.ndarray]) -> None:
     """plot_gibbs_chains_pca_3d() should work directly on an already-fitted model, with no separate fitting step."""
     X, y = data
-    model = DevEIR(gibbs_rounds=10, random_state=0).fit(X, y)
+    model = DevEIR(termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0).fit(X, y)
 
     fig = model.plot_gibbs_chains_pca_3d(random_state=0)
 
@@ -149,7 +156,7 @@ def test_plot_gibbs_chains_pca_3d_without_diagnostics_raises(data: tuple[np.ndar
 def test_plot_gibbs_chains_pca_density_returns_axes(data: tuple[np.ndarray, np.ndarray]) -> None:
     """plot_gibbs_chains_pca_density() should work directly on an already-fitted model."""
     X, y = data
-    model = DevEIR(gibbs_rounds=10, random_state=0).fit(X, y)
+    model = DevEIR(termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0).fit(X, y)
 
     ax = model.plot_gibbs_chains_pca_density(random_state=0)
 
@@ -167,7 +174,7 @@ def test_plot_gibbs_chains_pca_density_without_diagnostics_raises(data: tuple[np
 def test_plot_gibbs_chains_pca_depth_returns_axes(data: tuple[np.ndarray, np.ndarray]) -> None:
     """plot_gibbs_chains_pca_depth() should work directly on an already-fitted model."""
     X, y = data
-    model = DevEIR(gibbs_rounds=10, random_state=0).fit(X, y)
+    model = DevEIR(termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0).fit(X, y)
 
     ax = model.plot_gibbs_chains_pca_depth(random_state=0)
 
@@ -185,7 +192,7 @@ def test_plot_gibbs_chains_pca_depth_without_diagnostics_raises(data: tuple[np.n
 def test_plot_gibbs_chains_pca_marks_chain_and_overall_means(data: tuple[np.ndarray, np.ndarray]) -> None:
     """plot_gibbs_chains_pca() should overlay an "overall mean" marker, distinguishing it from the chain lines."""
     X, y = data
-    model = DevEIR(gibbs_rounds=10, n_chains=3, random_state=0).fit(X, y)
+    model = DevEIR(termination_method=FixedDrawCount(rounds=10, batch_size=10), n_chains=3, random_state=0).fit(X, y)
 
     ax = model.plot_gibbs_chains_pca(random_state=0)
 

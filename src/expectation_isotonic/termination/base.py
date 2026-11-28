@@ -18,8 +18,11 @@ class MCMCTerminationMethod(ABC):
 
     @abstractmethod
     def period(self, n_params: int) -> int:
-        """Number of draws to compute between each check, and before the first check."""
+        """Positive number of draws per chain requested between checks."""
 
     @abstractmethod
     def checker(self) -> Callable[[np.ndarray], bool]:
-        """Create a fit-local checker that receives each batch of draws and returns True to stop."""
+        """Create a fit-local checker for batches of shape (chain, draw, parameter).
+
+        The last batch may be shorter when the estimator exhausts its draw budget.
+        """

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
+from numbers import Real
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -51,34 +51,16 @@ def _precondition(y: np.ndarray, blocks: np.ndarray, *, strength: float) -> np.n
 
 
 @dataclass(frozen=True, slots=True)
-class PreconditioningContext:
-    """Everything a preconditioning method needs to turn a pooled isotonic solution into a Gibbs sampling seed.
-
-    See docs/preconditioning.md for why preconditioning exists and the design space around it.
-
-    Attributes:
-        isotonic_result (IsotonicRegressionResult): The pooled isotonic regression solution, at unique-X
-            resolution (`x` and `blocks`; see `_isotonic_regression`).
-        unique_y (np.ndarray): Weighted-average y at each unique X value (see `_make_unique`).
-        unique_sample_weight (np.ndarray): Summed sample weight at each unique X value (see `_make_unique`).
-        increasing (bool): The monotonic direction the isotonic solution -- and any preconditioned output --
-            must respect.
-    """
-
-    isotonic_result: IsotonicRegressionResult
-    unique_y: np.ndarray
-    unique_sample_weight: np.ndarray
-    increasing: bool
-
-
-PreconditioningMethod = Callable[[PreconditioningContext], np.ndarray]
-
-
-@dataclass(frozen=True, slots=True)
 class LinearInitialization(MCMCInitializationMethod):
     """Initialize each chain from the same linear ramp through the isotonic pools."""
 
     strength: float = 2 / 3
+
+    def __post_init__(self) -> None:
+        """Validate the ramp strength."""
+        if isinstance(self.strength, bool) or not isinstance(self.strength, Real) or not 0 <= self.strength <= 1:
+            msg = f"strength must be a real number in [0, 1]; got {self.strength!r}"
+            raise ValueError(msg)
 
     def initialize(self, n: int, isotonic_result: IsotonicRegressionResult, rng: RandomState) -> np.ndarray:
         """Repeat the linearly preconditioned fit once per chain."""

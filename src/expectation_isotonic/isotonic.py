@@ -57,7 +57,7 @@ def _pool_log_loss(result: optimize.OptimizeResult) -> tuple[float, float]:
     return unnormalized, normalized
 
 
-def _isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool) -> IsotonicRegressionResult:
+def isotonic_regression(y: np.ndarray, weights: np.ndarray, *, increasing: bool) -> IsotonicRegressionResult:
     """Wraps scipy.optimize.isotonic_regression with a defensive clamp of the fitted values to [0, 1].
 
     scipy's isotonic solution is mathematically guaranteed to lie within [min(y), max(y)] -- and thus, since y here

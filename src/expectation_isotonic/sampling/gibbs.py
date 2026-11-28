@@ -65,6 +65,7 @@ class GibbsSamplerState(MCMCSamplerState):
         return draws
 
 
+@dataclass(frozen=True, slots=True)
 class GibbsSampler(MCMCSamplerMethod):
     """Build the even/odd Gibbs sampler."""
 

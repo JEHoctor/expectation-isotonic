@@ -9,10 +9,14 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
+from expectation_isotonic.initialization import LinearInitialization, MCMCInitializationMethod
+from expectation_isotonic.termination import FixedDrawCount
 from expectation_isotonic_dev.preconditioning import fit_with_preconditioning_methods
 
 if TYPE_CHECKING:
-    from expectation_isotonic import PreconditioningContext
+    from numpy.random import RandomState
+
+    from expectation_isotonic.isotonic import IsotonicRegressionResult
 
 
 @pytest.fixture
@@ -26,10 +30,10 @@ def data() -> tuple[np.ndarray, np.ndarray]:
     return X, y
 
 
-def _identity_preconditioning_method(context: PreconditioningContext) -> np.ndarray:
-    """A trivial preconditioning method for testing: don't precondition at all."""
-    isotonic_y = context.isotonic_result.x
-    return isotonic_y.copy()
+class _IdentityInitialization(MCMCInitializationMethod):
+    def initialize(self, n: int, isotonic_result: IsotonicRegressionResult, rng: RandomState) -> np.ndarray:
+        del rng
+        return np.repeat(isotonic_result.x[None, :], n, axis=0)
 
 
 def test_fit_with_preconditioning_methods_returns_one_model_per_method(
@@ -38,7 +42,11 @@ def test_fit_with_preconditioning_methods_returns_one_model_per_method(
     """Every entry in methods should produce a fitted DevEIR under the same key."""
     X, y = data
     models = fit_with_preconditioning_methods(
-        X, y, {"linear": "linear", "identity": _identity_preconditioning_method}, gibbs_rounds=10, random_state=0
+        X,
+        y,
+        {"linear": LinearInitialization(), "identity": _IdentityInitialization()},
+        termination_method=FixedDrawCount(rounds=10, batch_size=10),
+        random_state=0,
     )
 
     assert set(models) == {"linear", "identity"}
@@ -51,7 +59,11 @@ def test_fit_with_preconditioning_methods_uses_shared_random_state(data: tuple[n
     """Two methods that don't actually change preconditioning should produce identical chains given the same seed."""
     X, y = data
     models = fit_with_preconditioning_methods(
-        X, y, {"linear_a": "linear", "linear_b": "linear"}, gibbs_rounds=10, random_state=0
+        X,
+        y,
+        {"linear_a": LinearInitialization(), "linear_b": LinearInitialization()},
+        termination_method=FixedDrawCount(rounds=10, batch_size=10),
+        random_state=0,
     )
 
     np.testing.assert_array_equal(models["linear_a"].y_thresholds_, models["linear_b"].y_thresholds_)

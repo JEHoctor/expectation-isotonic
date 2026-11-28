@@ -6,17 +6,19 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
+from numpy.random import RandomState
 from sklearn.base import clone
+from sklearn.exceptions import ConvergenceWarning
+from sklearn.model_selection import GridSearchCV
 
-from expectation_isotonic import ExpectationIsotonicRegression
-from expectation_isotonic.initialization import MCMCInitializationMethod
-from expectation_isotonic.sampling import MCMCSamplerMethod, MCMCSamplerState
+from expectation_isotonic import ExpectationIsotonicRegression, MCMCConvergenceError
+from expectation_isotonic.initialization import LinearInitialization, MCMCInitializationMethod
+from expectation_isotonic.isotonic import isotonic_regression
+from expectation_isotonic.sampling import GibbsSampler, MCMCSamplerMethod, MCMCSamplerState
 from expectation_isotonic.termination import FixedDrawCount, MCMCTerminationMethod
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-    from numpy.random import RandomState
 
     from expectation_isotonic.isotonic import IsotonicRegressionResult
 
@@ -55,10 +57,8 @@ class _SecondBatch(MCMCTerminationMethod):
         return lambda draws: bool(draws[0, -1, 0] >= 4 / 8)
 
 
-@pytest.mark.parametrize(("max_draws", "expected_rounds"), [(None, 4), (3, 3)])
-def test_strategies_resume_from_previous_batch_and_respect_draw_cap(
-    max_draws: int | None, expected_rounds: int
-) -> None:
+@pytest.mark.parametrize(("max_draws", "expected_rounds"), [(10, 4), (4, 4)])
+def test_strategies_resume_from_previous_batch_and_respect_draw_cap(max_draws: int, expected_rounds: int) -> None:
     """Fit uses all three cloned strategies and averages each retained draw equally."""
     model = ExpectationIsotonicRegression(
         initialization_method=_ZeroInitialization(),
@@ -69,6 +69,8 @@ def test_strategies_resume_from_previous_batch_and_respect_draw_cap(
         diagnostics=True,
     )
     fitted = clone(model).fit(np.array([0.0, 1.0]), np.array([0.0, 1.0]))
+    assert fitted.converged_
+    assert fitted.n_draws_ == expected_rounds
     assert fitted.diagnostics_ is not None
     expected = np.broadcast_to((np.arange(1, expected_rounds + 1) / 8)[None, :, None], (2, expected_rounds, 2))
     np.testing.assert_array_equal(fitted.diagnostics_.draws, expected)
@@ -88,15 +90,99 @@ def test_fixed_draw_count_counts_rounds_per_chain_and_resets() -> None:
     assert not second(batch)
 
 
-def test_fixed_draw_count_shortens_final_batch() -> None:
-    """A batch size that does not divide the total still produces exactly that total."""
+@pytest.mark.parametrize(("max_draws", "expected"), [(10, 6), (5, 5)])
+def test_fixed_draw_count_respects_batch_boundaries_and_cap(max_draws: int, expected: int) -> None:
+    """The rule accepts a full batch past its target, or a shorter batch at the cap."""
     model = ExpectationIsotonicRegression(
         initialization_method=_ZeroInitialization(),
         mcmc_sampler_method=_IncrementMethod(),
         termination_method=FixedDrawCount(rounds=5, batch_size=2),
+        max_draws=max_draws,
         n_chains=2,
         diagnostics=True,
     ).fit(np.array([0.0, 1.0]), np.array([0.0, 1.0]))
+    assert model.converged_
+    assert model.n_draws_ == expected
     assert model.diagnostics_ is not None
-    assert model.diagnostics_.draws.shape == (2, 5, 2)
-    np.testing.assert_array_equal(model.y_thresholds_, [3 / 8, 3 / 8])
+    assert model.diagnostics_.draws.shape == (2, expected, 2)
+    np.testing.assert_array_equal(model.y_thresholds_, [(expected + 1) / 16] * 2)
+
+
+def test_nonconvergence_raises_after_fitting() -> None:
+    """A caller can handle nonconvergence and still use the fitted estimator."""
+    model = ExpectationIsotonicRegression(
+        initialization_method=_ZeroInitialization(),
+        mcmc_sampler_method=_IncrementMethod(),
+        termination_method=_SecondBatch(),
+        max_draws=3,
+        n_chains=2,
+        diagnostics=True,
+    )
+    X = np.array([0.0, 1.0])
+    with pytest.raises(MCMCConvergenceError, match="3 draws per chain"):
+        model.fit(X, X)
+
+    assert not model.converged_
+    assert model.n_draws_ == 3
+    assert model.diagnostics_ is not None
+    assert model.diagnostics_.draws.shape == (2, 3, 2)
+    np.testing.assert_array_equal(model.predict(X), [1 / 4, 1 / 4])
+
+    model.set_params(max_draws=4).fit(X, X)
+    assert model.converged_
+    assert model.n_draws_ == 4
+
+
+def _convergence_score(estimator: ExpectationIsotonicRegression, X: np.ndarray, y: np.ndarray) -> float:
+    del X, y
+    return float(estimator.converged_)
+
+
+def test_grid_search_can_score_convergence_in_warning_mode() -> None:
+    """Grid search records which candidate fits converged on each split."""
+    model = ExpectationIsotonicRegression(
+        initialization_method=_ZeroInitialization(),
+        mcmc_sampler_method=_IncrementMethod(),
+        termination_method=_SecondBatch(),
+        on_nonconvergence="warn",
+        out_of_bounds="clip",
+    )
+    search = GridSearchCV(
+        model,
+        {"max_draws": [3, 4]},
+        scoring={"converged": _convergence_score, "predictive": "neg_mean_squared_error"},
+        refit="converged",
+        cv=2,
+        error_score="raise",
+    )
+    X = np.linspace(0, 1, 8)
+    y = np.tile([0.0, 1.0], 4)
+    with pytest.warns(ConvergenceWarning, match="3 draws per chain") as caught:
+        search.fit(X, y)
+
+    assert len(caught) == 2
+    for column in ("split0_test_converged", "split1_test_converged", "mean_test_converged"):
+        np.testing.assert_array_equal(search.cv_results_[column], [0.0, 1.0])
+    assert np.all(np.isfinite(search.cv_results_["mean_test_predictive"]))
+
+
+@pytest.mark.parametrize("n_params", [1, 4, 5])
+def test_default_strategies_exchange_chain_first_arrays(n_params: int) -> None:
+    """The built-in initializer and sampler satisfy their array shape contracts."""
+    n_chains, rounds = 3, 2
+    rng = RandomState(0)
+    weights = np.ones(n_params)
+    result = isotonic_regression(np.linspace(0, 1, n_params), weights, increasing=True)
+    points = LinearInitialization().initialize(n_chains, result, rng)
+    assert points.shape == (n_chains, n_params)
+
+    sampler = GibbsSampler().build(weights, weights, rng, increasing=True)
+    draws = sampler.sample(points, rounds)
+    assert draws.shape == (n_chains, rounds, n_params)
+
+
+@pytest.mark.parametrize(("rounds", "batch_size"), [(0, 2), (5, 0), (True, 2), (5, -1)])
+def test_fixed_draw_count_requires_positive_strategy_parameters(rounds: int, batch_size: int) -> None:
+    """Every valid FixedDrawCount has a positive check period and target."""
+    with pytest.raises(ValueError, match="positive integer"):
+        FixedDrawCount(rounds=rounds, batch_size=batch_size)
