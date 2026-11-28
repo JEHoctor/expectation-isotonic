@@ -23,7 +23,6 @@ from expectation_isotonic.initialization.preconditioning import (
     PreconditioningMethod,
 )
 from expectation_isotonic.isotonic import IsotonicRegressionResult, _isotonic_regression
-from expectation_isotonic.isotonic import _pool_log_loss as _pool_log_loss
 from expectation_isotonic.sampling import GibbsSampler, MCMCSamplerMethod, MCMCSamplerState
 from expectation_isotonic.sampling.gibbs import _sample_truncated_beta as _sample_truncated_beta
 from expectation_isotonic.termination import FixedDrawCount, MCMCTerminationMethod
