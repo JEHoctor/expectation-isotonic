@@ -75,7 +75,8 @@ The fit pipeline in `ExpectationIsotonicRegression._build_y` is:
    With diagnostics enabled, the estimator retains draws, the isotonic fit, and the first chain's starting curve
    in `diagnostics_`.
 6. **Terminate** — the estimator checks the termination strategy between batches. By default, `termination/fixed.py`
-   requests one batch of `gibbs_rounds` per chain.
+   requests one batch of `gibbs_rounds` per chain. Pass `FixedDrawCount(rounds=..., batch_size=...)` to
+   set the total and batch size independently.
 7. **Build predictor** — the posterior mean at each unique X becomes `X_thresholds_`/`y_thresholds_` and `_build_f`
    installs a linear `interp1d` (rebuilt on unpickle, since `f_` is dropped from state).
 

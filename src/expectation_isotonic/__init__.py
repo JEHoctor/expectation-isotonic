@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import chain
 from numbers import Integral, Real
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
@@ -391,7 +392,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         sampler = sampler_method.build(unique_alpha, unique_beta, rng, increasing=self.increasing_)
         termination = self.termination_method
         if termination is None:
-            termination = FixedDrawCount(rounds=self.gibbs_rounds)
+            termination = FixedDrawCount(rounds=self.gibbs_rounds, batch_size=self.gibbs_rounds)
         y_result, draws = self._collect_draws(initial_points, sampler, termination)
         self.diagnostics_ = (
             GibbsDiagnostics(draws=draws, isotonic_result=isotonic_result, preconditioned_y=initial_points[0])
@@ -412,26 +413,30 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             msg = f"Termination period must be a non-negative integer; got {period!r}"
             raise InvalidParameterError(msg)
 
+        draw_limit = self.max_draws
+        if isinstance(termination, FixedDrawCount):
+            draw_limit = termination.rounds if draw_limit is None else min(draw_limit, termination.rounds)
+
         total = np.zeros(n_params, dtype=np.result_type(initial_points, np.float64))
         kept_draws = []
         checker = termination.checker()
         rounds = 0
         points = initial_points
-        while period:
-            batch_size = period if self.max_draws is None else min(period, self.max_draws - rounds)
+        while period and rounds != draw_limit:
+            batch_size = period if draw_limit is None else min(period, draw_limit - rounds)
             draws = sampler.sample(points, batch_size)
             if draws.shape != (n_chains, batch_size, n_params):
                 msg = f"Sampler must return an array of shape {(n_chains, batch_size, n_params)}; got {draws.shape}"
                 raise ValueError(msg)
-            for chain in draws:
-                for draw in chain:
-                    total += draw
+            for draw in chain.from_iterable(draws):
+                total += draw
             if self.diagnostics:
                 kept_draws.append(draws)
             rounds += batch_size
-            if rounds == self.max_draws or checker(draws):
+            if (rounds != self.max_draws or isinstance(termination, FixedDrawCount)) and checker(draws):
                 break
-            points = draws[:, -1, :]
+            points = draws[:, -1, :].copy()
+            del draw, draws
 
         recorded = None
         if self.diagnostics:

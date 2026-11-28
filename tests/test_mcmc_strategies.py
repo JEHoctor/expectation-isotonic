@@ -11,7 +11,7 @@ from sklearn.base import clone
 from expectation_isotonic import ExpectationIsotonicRegression
 from expectation_isotonic.initialization import MCMCInitializationMethod
 from expectation_isotonic.sampling import MCMCSamplerMethod, MCMCSamplerState
-from expectation_isotonic.termination import MCMCTerminationMethod
+from expectation_isotonic.termination import FixedDrawCount, MCMCTerminationMethod
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -73,3 +73,30 @@ def test_strategies_resume_from_previous_batch_and_respect_draw_cap(
     expected = np.broadcast_to((np.arange(1, expected_rounds + 1) / 8)[None, :, None], (2, expected_rounds, 2))
     np.testing.assert_array_equal(fitted.diagnostics_.draws, expected)
     np.testing.assert_array_equal(fitted.y_thresholds_, expected.mean(axis=(0, 1)))
+
+
+def test_fixed_draw_count_counts_rounds_per_chain_and_resets() -> None:
+    """Each checker counts the round axis independently."""
+    termination = FixedDrawCount(rounds=5, batch_size=2)
+    first = termination.checker()
+    second = termination.checker()
+    batch = np.zeros((3, 2, 4))
+    assert termination.period(4) == 2
+    assert not first(batch)
+    assert not first(batch)
+    assert first(batch[:, :1, :])
+    assert not second(batch)
+
+
+def test_fixed_draw_count_shortens_final_batch() -> None:
+    """A batch size that does not divide the total still produces exactly that total."""
+    model = ExpectationIsotonicRegression(
+        initialization_method=_ZeroInitialization(),
+        mcmc_sampler_method=_IncrementMethod(),
+        termination_method=FixedDrawCount(rounds=5, batch_size=2),
+        n_chains=2,
+        diagnostics=True,
+    ).fit(np.array([0.0, 1.0]), np.array([0.0, 1.0]))
+    assert model.diagnostics_ is not None
+    assert model.diagnostics_.draws.shape == (2, 5, 2)
+    np.testing.assert_array_equal(model.y_thresholds_, [3 / 8, 3 / 8])
