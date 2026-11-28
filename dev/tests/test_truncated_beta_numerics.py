@@ -19,7 +19,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.special import betainc, betaincinv
 
-from expectation_isotonic import _sample_truncated_beta
+from expectation_isotonic.sampling.gibbs import _sample_truncated_beta
 
 
 def test_float32_loses_resolution_near_unit_boundary_relative_to_float64() -> None:
