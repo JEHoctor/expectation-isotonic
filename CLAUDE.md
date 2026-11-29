@@ -38,6 +38,7 @@ just mypy          # mypy (strict) + nbqa mypy over notebooks/
 Run a single test with `uv run pytest tests/test_expectation_isotonic_regression.py::test_name -vv`.
 Forgejo Actions runs the quality checks in `.forgejo/workflows/quality.yaml`.
 Tests that need the network carry `pytestmark = pytest.mark.network` and are excluded by default via `addopts`.
+See [CI test selection](docs/ci-tests.md) for which checks run on each change.
 
 The dev package exposes a CLI: `uv run eir-benchmark --benchmark cv-binary --out results.csv` runs the estimator
 against a CalArena benchmark.
