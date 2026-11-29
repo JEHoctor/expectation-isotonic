@@ -22,8 +22,7 @@ class EIRCalibrator(Calibrator):
     probability). This wrapper adapts it to the `probmetrics.calibrators.Calibrator` interface, which always passes
     `_fit_impl`/`_predict_proba_impl` a full per-class probability array, even in the binary case.
 
-    Wraps `expectation_isotonic_dev.dev_eir.DevEIR` specifically, rather than `ExpectationIsotonicRegression`
-    directly, since its `diagnostics=True`/`out_of_bounds="clip"` defaults are what this wrapper needs.
+    Wraps `expectation_isotonic_dev.dev_eir.DevEIR` for its diagnostics and chain visualizations.
 
     For multiclass calibration, compose this class with `probmetrics.calibrators.MulticlassOneVsRestCalibrator` or
     `MulticlassOneVsOneCalibrator` at the call site (e.g.

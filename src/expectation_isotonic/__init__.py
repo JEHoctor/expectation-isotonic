@@ -219,7 +219,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         diagnostics: bool = False,
         increasing: bool | Literal["auto"] = "auto",
         allow_fractional_y: bool = False,
-        out_of_bounds: Literal["nan", "clip", "raise"] = "nan",
+        out_of_bounds: Literal["nan", "clip", "raise"] = "clip",
         random_state: int | RandomState | None = None,
     ) -> None:
         """Initialize the estimator.
@@ -243,7 +243,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
                 require strict binary labels, e.g. to catch upstream bugs that pass probabilities where labels were
                 intended. Defaults to False.
             out_of_bounds (Literal["nan", "clip", "raise"]): Behavior for transform/predict inputs outside the range
-                seen during fit. Defaults to "nan".
+                seen during fit. Defaults to "clip", which uses the corresponding fitted endpoint.
             random_state (int | RandomState | None): Controls the randomness of the Gibbs sampler. Defaults to None.
         """
         self.n_chains = n_chains

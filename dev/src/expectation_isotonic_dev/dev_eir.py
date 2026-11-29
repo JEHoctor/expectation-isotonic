@@ -117,9 +117,8 @@ def _plot_chains(coords: np.ndarray, *, ax: Axes | None, show_means: bool = Fals
 class DevEIR(ExpectationIsotonicRegression):
     """`ExpectationIsotonicRegression` with defaults suited to this dev workspace, plus Gibbs diagnostics.
 
-    Defaults `diagnostics=True`, `out_of_bounds="clip"` (dev evaluation code scores test splits -- from CalArena or
-    synthetic scenarios -- whose X can fall slightly outside the calibration range). Both remain overridable through the
-    constructor.
+    Enables diagnostics by default. As in the base estimator, inputs outside the calibration range clip to the
+    fitted endpoints by default. Both options are configurable through the constructor.
 
     Also adds method `get_arviz` (the fitted Gibbs draws as an ArviZ `DataTree`) and chain-mixing visualizations
     operating on an already-fitted model: `plot_gibbs_chains_pca`/`plot_gibbs_chains_pacmap` (2D, color-coded by
