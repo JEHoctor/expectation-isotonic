@@ -107,7 +107,7 @@ def _make_unique(
 
     This function assumes that X is ordered, so that duplicates are contiguous.
 
-    y_out is clamped to [0, 1] at each write: it is a weighted average of y values already validated (by the caller)
+    The populated portion of y_out is clamped to [0, 1]: it is a weighted average of y values already validated (by the caller)
     to lie in [0, 1] with positive weights, so it is mathematically guaranteed to stay in range, but the incremental
     running sums used to compute it can drift a few ULPs outside [0, 1] under floating-point rounding. This is a
     guard against that rounding, not a substitute for range-validating y.
@@ -145,7 +145,7 @@ def _make_unique(
         if x - current_x >= eps:
             x_out[i] = current_x
             weight_out[i] = current_weight
-            y_out[i] = min(max(current_weighted_y / current_weight, 0.0), 1.0)
+            y_out[i] = current_weighted_y / current_weight
             alpha_out[i] = current_alpha
             beta_out[i] = current_beta
             i += 1
@@ -162,10 +162,12 @@ def _make_unique(
 
     x_out[i] = current_x
     weight_out[i] = current_weight
-    y_out[i] = min(max(current_weighted_y / current_weight, 0.0), 1.0)
+    y_out[i] = current_weighted_y / current_weight
     alpha_out[i] = current_alpha
     beta_out[i] = current_beta
-    return x_out[: i + 1], y_out[: i + 1], weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1]
+    y_out = y_out[: i + 1]
+    np.clip(y_out, 0.0, 1.0, out=y_out)
+    return x_out[: i + 1], y_out, weight_out[: i + 1], alpha_out[: i + 1], beta_out[: i + 1]
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -434,11 +436,11 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         check_consistent_length(X, y, sample_weight)
         rng = check_random_state(self.random_state)
 
-        X, y = self._build_y(X, y, sample_weight, rng)
+        X_thresholds, y_thresholds = self._build_y(X, y, sample_weight, rng)
 
-        self.X_thresholds_, self.y_thresholds_ = X, y
+        self.X_thresholds_, self.y_thresholds_ = X_thresholds, y_thresholds
 
-        self._build_f(X, y)
+        self._build_f(X_thresholds, y_thresholds)
         if not self.converged_:
             msg = f"MCMC did not converge after {self.n_draws_} draws per chain (max_draws={self.max_draws})."
             if self.on_nonconvergence == "raise":
