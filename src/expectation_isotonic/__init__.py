@@ -394,6 +394,23 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self.X_min_, self.X_max_ = np.min(unique_X), np.max(unique_X)
         return unique_X, np.mean(batch_means, axis=0).astype(X.dtype)
 
+    def _validate_y(self, y: np.ndarray) -> np.ndarray:
+        y = check_array(y, input_name="y", dtype=np.float64, accept_sparse=False, ensure_2d=False)
+        y_min, y_max = float(np.min(y)), float(np.max(y))
+        if y_min < 0.0 or y_max > 1.0:
+            msg = (
+                f"y must be within [0, 1] (it represents a Bernoulli sample, a probabilistic estimate of one, or "
+                f"a sample-weight-averaged mean of 0/1 samples); got values in [{y_min}, {y_max}]"
+            )
+            raise ValueError(msg)
+        if not self.allow_fractional_y and np.any((y > 0.0) & (y < 1.0)):
+            msg = (
+                "y contains values strictly between 0 and 1, but allow_fractional_y=False requires exact Bernoulli "
+                "labels (0 or 1); pass allow_fractional_y=True to fit on probabilistic or sample-weight-averaged y"
+            )
+            raise ValueError(msg)
+        return y
+
     def fit(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None) -> Self:
         """Fit the model using X, y as training data.
 
@@ -419,20 +436,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         # y is validated/computed in float64 independent of X's dtype: the truncated-beta Gibbs sampling this
         # feeds into (_sample_truncated_beta) loses meaningful resolution near 0/1 in float32. X's dtype is left
         # alone, since X only participates via ordering and eps-tolerant deduplication in _make_unique.
-        y = check_array(y, input_name="y", dtype=np.float64, accept_sparse=False, ensure_2d=False)
-        y_min, y_max = float(np.min(y)), float(np.max(y))
-        if y_min < 0.0 or y_max > 1.0:
-            msg = (
-                f"y must be within [0, 1] (it represents a Bernoulli sample, a probabilistic estimate of one, or "
-                f"a sample-weight-averaged mean of 0/1 samples); got values in [{y_min}, {y_max}]"
-            )
-            raise ValueError(msg)
-        if not self.allow_fractional_y and np.any((y > 0.0) & (y < 1.0)):
-            msg = (
-                "y contains values strictly between 0 and 1, but allow_fractional_y=False requires exact Bernoulli "
-                "labels (0 or 1); pass allow_fractional_y=True to fit on probabilistic or sample-weight-averaged y"
-            )
-            raise ValueError(msg)
+        y = self._validate_y(y)
         check_consistent_length(X, y, sample_weight)
         rng = check_random_state(self.random_state)
 
@@ -485,6 +489,52 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             np.ndarray: Predicted expectations.
         """
         return self._transform(X)
+
+    # The base estimator's input types also include sparse matrices, which this estimator rejects.
+    def score(  # type: ignore[override]  # ty: ignore[invalid-method-override]
+        self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None
+    ) -> float:
+        """Return the negative mean binary log loss.
+
+        Fractional targets, when enabled, contribute the expected Bernoulli log loss under the supplied target
+        probability. Predictions are clipped to [eps, 1 - eps], with eps the float64 machine epsilon, before
+        taking logarithms. Higher scores are better.
+
+        Args:
+            X (np.ndarray): Inputs to score.
+            y (np.ndarray): One target per input, following the same target domain as fit().
+            sample_weight (np.ndarray | None): Nonnegative per-sample weights with positive total weight.
+                Defaults to uniform weights.
+
+        Returns:
+            float: Negative weighted mean binary log loss.
+
+        Raises:
+            ValueError: If targets or weights are invalid or if a prediction is non-finite.
+        """
+        check_is_fitted(self, "f_")
+        y = self._validate_y(y)
+        if y.ndim != 1:
+            msg = "y must be a one-dimensional array for scoring"
+            raise ValueError(msg)
+        predictions = self.predict(X).astype(np.float64, copy=False)
+        check_consistent_length(predictions, y, sample_weight)
+        if not np.all(np.isfinite(predictions)):
+            msg = "Cannot compute log loss for non-finite predictions"
+            raise ValueError(msg)
+
+        weights = None
+        if sample_weight is not None:
+            weights = _check_sample_weight(sample_weight, predictions, dtype=np.dtype(np.float64))
+            if np.any(weights < 0) or not np.any(weights > 0):
+                msg = "sample_weight must be nonnegative and include at least one positive weight"
+                raise ValueError(msg)
+            weights = weights / np.max(weights)
+
+        eps = np.finfo(np.float64).eps
+        p = np.clip(predictions, eps, 1 - eps)
+        log_likelihood = y * np.log(p) + (1 - y) * np.log1p(-p)
+        return float(np.average(log_likelihood, weights=weights))
 
     # We implement get_feature_names_out here instead of using
     # `ClassNamePrefixFeaturesOutMixin`` because `input_features` are ignored.

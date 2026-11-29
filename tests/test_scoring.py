@@ -1,0 +1,47 @@
+"""Tests for the estimator's Bernoulli log-likelihood score."""
+
+import numpy as np
+import pytest
+from sklearn.model_selection import GridSearchCV
+
+from expectation_isotonic import ExpectationIsotonicRegression
+from expectation_isotonic.termination import FixedDrawCount
+
+
+def test_score_is_weighted_negative_binary_log_loss() -> None:
+    """Binary and fractional targets use the same weighted Bernoulli score."""
+    X = np.linspace(0, 1, 4)
+    y = np.array([0.0, 0.25, 0.75, 1.0])
+    weights = np.array([1.0, 2.0, 0.0, 3.0])
+    model = ExpectationIsotonicRegression(allow_fractional_y=True, random_state=0).fit(X, y)
+    p = model.predict(X)
+    expected = np.average(y * np.log(p) + (1 - y) * np.log1p(-p), weights=weights)
+    assert model.score(X, y, sample_weight=weights) == pytest.approx(expected)
+
+
+def test_score_clips_boundary_probabilities(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An impossible outcome has a finite log penalty at probability zero or one."""
+    X = np.arange(2, dtype=float)
+    y = np.array([1.0, 0.0])
+    model = ExpectationIsotonicRegression()
+    model.fit(X, X)
+    monkeypatch.setattr(model, "predict", lambda _: np.array([0.0, 1.0]))
+    assert model.score(X, y) == pytest.approx(np.log(np.finfo(np.float64).eps))
+
+
+def test_grid_search_uses_log_loss_as_default_score() -> None:
+    """GridSearchCV uses the estimator score when scoring is omitted."""
+    X = np.linspace(0, 1, 8)
+    y = np.tile([0.0, 1.0], 4)
+    model = ExpectationIsotonicRegression(
+        increasing=True,
+        out_of_bounds="clip",
+        random_state=0,
+        termination_method=FixedDrawCount(rounds=6, batch_size=6),
+    )
+    search = GridSearchCV(model, {"n_chains": [1, 2]}, cv=2, error_score="raise").fit(X, y)
+
+    fold_model = model.set_params(n_chains=1).fit(X[4:], y[4:])
+    p = fold_model.predict(X[:4])
+    expected = np.mean(y[:4] * np.log(p) + (1 - y[:4]) * np.log1p(-p))
+    assert search.cv_results_["split0_test_score"][0] == pytest.approx(expected)
