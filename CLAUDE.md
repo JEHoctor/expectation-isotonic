@@ -50,9 +50,6 @@ against a CalArena benchmark.
 - mypy runs in `strict` mode and `ty` also runs; both must pass. Suppressions for sklearn's untyped/private API use
   paired comments like `# type: ignore[...]  # ty: ignore[...]`.
 - `X`, `unique_X`, `X_cal`, `X_test` are whitelisted names (sklearn convention).
-- With `from __future__ import annotations`, scikit-learn's signature inspection can read constructor parameter names
-  without evaluating their annotations. Keep annotation imports at runtime when the public API needs
-  `typing.get_type_hints()` to resolve them.
 
 ## Architecture of the library (`src/expectation_isotonic/__init__.py`)
 
