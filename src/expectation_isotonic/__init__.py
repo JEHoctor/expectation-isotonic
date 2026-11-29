@@ -6,9 +6,6 @@ from numbers import Integral
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 import numpy as np
-
-# Keep the public constructor annotation resolvable by typing.get_type_hints().
-from numpy.random import RandomState  # noqa: TC002
 from scipy import interpolate
 from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin
 from sklearn.exceptions import ConvergenceWarning
@@ -23,6 +20,7 @@ from expectation_isotonic.termination import FixedDrawCount, MCMCTerminationMeth
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from numpy.random import RandomState
     from numpy.typing import ArrayLike
 
     # Tags is a public part of the estimator API (since sklearn 1.6), but, like __sklearn_tags__ itself, is missing
