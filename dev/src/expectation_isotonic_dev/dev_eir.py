@@ -18,8 +18,8 @@ from expectation_isotonic import (
     DEFAULT_INITIALIZATION_METHOD,
     DEFAULT_MCMC_SAMPLER_METHOD,
     DEFAULT_TERMINATION_METHOD,
+    EIRDiagnostics,
     ExpectationIsotonicRegression,
-    GibbsDiagnostics,
 )
 
 if TYPE_CHECKING:
@@ -163,11 +163,11 @@ class DevEIR(ExpectationIsotonicRegression):
             random_state=random_state,
         )
 
-    def _require_diagnostics(self) -> GibbsDiagnostics:
-        """Check that Gibbs diagnostics were recorded at fit time, and return them.
+    def _require_diagnostics(self) -> EIRDiagnostics:
+        """Check that sampling diagnostics were recorded at fit time, and return them.
 
         Returns:
-            GibbsDiagnostics: The recorded Gibbs sampling diagnostics.
+            EIRDiagnostics: The recorded sampling diagnostics.
 
         Raises:
             ValueError: If `diagnostics=False` was used at fit time, so no diagnostics were recorded.

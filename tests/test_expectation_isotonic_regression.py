@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 import pytest
 
 from expectation_isotonic import (
+    EIRDiagnostics,
     ExpectationIsotonicRegression,
     InvalidParameterError,
     _make_unique,
@@ -100,6 +101,26 @@ def test_diagnostics_includes_isotonic_result_and_initial_points(data: tuple[np.
     assert result.x.shape == (n_thresholds,)
     assert result.log_loss * float(np.sum(result.weights)) == pytest.approx(result.total_log_loss)
     assert model.diagnostics_.initial_points.shape == (5, n_thresholds)
+
+
+@pytest.mark.parametrize("increasing", ["auto", True, False])
+def test_diagnostics_records_both_isotonic_directions(increasing: bool | Literal["auto"]) -> None:
+    """Both trial fits are available even when the sampling direction is explicit."""
+    X = np.arange(4.0)
+    y = np.array([0.0, 0.0, 1.0, 1.0])
+    model = ExpectationIsotonicRegression(
+        increasing=increasing,
+        diagnostics=True,
+        termination_method=FixedDrawCount(rounds=2, batch_size=2),
+        random_state=0,
+    ).fit(X, y)
+    diagnostics = model.diagnostics_
+    assert isinstance(diagnostics, EIRDiagnostics)
+    assert diagnostics.increasing is model.increasing_
+    np.testing.assert_array_equal(diagnostics.increasing_isotonic.x, y)
+    np.testing.assert_array_equal(diagnostics.decreasing_isotonic.x, np.full(4, 0.5))
+    chosen = diagnostics.increasing_isotonic if model.increasing_ else diagnostics.decreasing_isotonic
+    assert diagnostics.isotonic_result is chosen
 
 
 @pytest.mark.parametrize(

@@ -33,8 +33,8 @@ __all__ = [
     "DEFAULT_INITIALIZATION_METHOD",
     "DEFAULT_MCMC_SAMPLER_METHOD",
     "DEFAULT_TERMINATION_METHOD",
+    "EIRDiagnostics",
     "ExpectationIsotonicRegression",
-    "GibbsDiagnostics",
     "InvalidParameterError",
     "MCMCConvergenceError",
 ]
@@ -174,18 +174,27 @@ def _make_unique(
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class GibbsDiagnostics:
+class EIRDiagnostics:
     """Diagnostic information collected during a `diagnostics=True` fit.
 
     Attributes:
         draws (np.ndarray): Posterior draws of shape (n_chains, n_draws, n_thresholds).
-        isotonic_result (IsotonicRegressionResult): The pooled isotonic regression solution at threshold resolution.
+        increasing_isotonic (IsotonicRegressionResult): Increasing trial fit at threshold resolution.
+        decreasing_isotonic (IsotonicRegressionResult): Decreasing trial fit at threshold resolution.
+        increasing (bool): Direction used by the sampler.
         initial_points (np.ndarray): Starting states of shape (n_chains, n_thresholds).
     """
 
     draws: np.ndarray
-    isotonic_result: IsotonicRegressionResult
+    increasing_isotonic: IsotonicRegressionResult
+    decreasing_isotonic: IsotonicRegressionResult
+    increasing: bool
     initial_points: np.ndarray
+
+    @property
+    def isotonic_result(self) -> IsotonicRegressionResult:
+        """Return the isotonic fit used to initialize sampling."""
+        return self.increasing_isotonic if self.increasing else self.decreasing_isotonic
 
 
 class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstimator):
@@ -201,7 +210,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         X_thresholds_ (np.ndarray): Fitted input thresholds in ascending order.
         y_thresholds_ (np.ndarray): Posterior mean at each fitted input threshold.
         increasing_ (bool): Monotonic direction used for the fit.
-        diagnostics_ (GibbsDiagnostics | None): Draws and initialization details when diagnostics is enabled.
+        diagnostics_ (EIRDiagnostics | None): Draws and initialization details when diagnostics is enabled.
         converged_ (bool): Whether the termination checker accepted the final draw batch.
         n_draws_ (int): Number of draws collected per chain.
 
@@ -237,7 +246,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             on_nonconvergence (Literal["raise", "warn"]): Raise MCMCConvergenceError or emit ConvergenceWarning
                 after fitting if the termination checker rejects the last allowed batch. Defaults to "raise".
             diagnostics (bool): Collect Gibbs sampling diagnostics during fit, exposed as `diagnostics_`
-                (`GibbsDiagnostics | None`). Defaults to False.
+                (`EIRDiagnostics | None`). Defaults to False.
             increasing (bool | Literal["auto"]): Whether the relationship between X and y is increasing or
                 decreasing. If "auto", this is inferred from the data. Defaults to "auto".
             allow_fractional_y (bool): Whether fit() accepts y values strictly between 0 and 1 (probabilistic
@@ -355,10 +364,15 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         X, y, sample_weight_ = X[order], y[order], sample_weight_[order]
         unique_X, unique_y, unique_sample_weight, unique_alpha, unique_beta = _make_unique(X, y, sample_weight_)
 
-        if self.increasing == "auto":
+        increasing_result = decreasing_result = None
+        if self.increasing == "auto" or self.diagnostics:
             increasing_result = isotonic_regression(unique_y, unique_sample_weight, increasing=True)
             decreasing_result = isotonic_regression(unique_y, unique_sample_weight, increasing=False)
-            self.increasing_ = increasing_result.total_log_loss <= decreasing_result.total_log_loss
+            self.increasing_ = (
+                increasing_result.total_log_loss <= decreasing_result.total_log_loss
+                if self.increasing == "auto"
+                else self.increasing
+            )
             isotonic_result = increasing_result if self.increasing_ else decreasing_result
         else:
             self.increasing_ = self.increasing
@@ -389,10 +403,14 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self.n_draws_ = rounds
         self.converged_ = converged
         self.diagnostics_ = None
-        if kept_draws:
+        if kept_draws and increasing_result is not None and decreasing_result is not None:
             recorded = kept_draws[0] if len(kept_draws) == 1 else np.concatenate(kept_draws, axis=1)
-            self.diagnostics_ = GibbsDiagnostics(
-                draws=recorded, isotonic_result=isotonic_result, initial_points=initial_points
+            self.diagnostics_ = EIRDiagnostics(
+                draws=recorded,
+                increasing_isotonic=increasing_result,
+                decreasing_isotonic=decreasing_result,
+                increasing=self.increasing_,
+                initial_points=initial_points,
             )
         self.X_min_, self.X_max_ = np.min(unique_X), np.max(unique_X)
         return unique_X, np.mean(batch_means, axis=0).astype(X.dtype)
