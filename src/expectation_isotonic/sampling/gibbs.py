@@ -42,11 +42,12 @@ class GibbsSamplerState(MCMCSamplerState):
         """Generate the requested rounds for each chain."""
         n_chains, n_params = initial_points.shape
         draws = np.empty((n_chains, rounds, n_params), dtype=initial_points.dtype)
+        left_endpoint, right_endpoint = (0.0, 1.0) if self.increasing else (1.0, 0.0)
         for chain in range(n_chains):
             u = np.empty(n_params + 2, dtype=initial_points.dtype)
-            u[0] = 0.0
+            u[0] = left_endpoint
             u[1:-1] = initial_points[chain]
-            u[-1] = 1.0
+            u[-1] = right_endpoint
 
             for round_ in range(rounds):
                 # block one

@@ -167,6 +167,24 @@ def test_increasing_auto_detects_decreasing_relationship(data: tuple[np.ndarray,
     assert model.increasing_ is False
 
 
+@pytest.mark.parametrize("n_thresholds", [4, 5])
+def test_decreasing_fit_has_monotone_draws_and_predictions(n_thresholds: int) -> None:
+    """Both parity groups must honor decreasing endpoint bounds across sampling batches."""
+    X = np.arange(n_thresholds, dtype=float)
+    y = (X < 2).astype(float)
+    model = ExpectationIsotonicRegression(
+        increasing=False,
+        diagnostics=True,
+        n_chains=2,
+        termination_method=FixedDrawCount(rounds=10, batch_size=5),
+        random_state=0,
+    ).fit(X, y)
+
+    assert model.diagnostics_ is not None
+    assert np.all(np.diff(model.diagnostics_.draws, axis=-1) <= 0)
+    assert np.all(np.diff(model.predict(X)) <= 0)
+
+
 def test_increasing_auto_matches_explicit_direction(data: tuple[np.ndarray, np.ndarray]) -> None:
     """increasing="auto" should agree with the explicit direction on unambiguous data."""
     X, y = data
