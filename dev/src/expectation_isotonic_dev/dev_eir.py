@@ -135,7 +135,7 @@ class DevEIR(ExpectationIsotonicRegression):
         initialization_method: MCMCInitializationMethod = DEFAULT_INITIALIZATION_METHOD,
         mcmc_sampler_method: MCMCSamplerMethod = DEFAULT_MCMC_SAMPLER_METHOD,
         termination_method: MCMCTerminationMethod = DEFAULT_TERMINATION_METHOD,
-        n_chains: int | Literal["auto"] = "auto",
+        n_chains: int = 5,
         max_draws: int = 1_000_000,
         on_nonconvergence: Literal["raise", "warn"] = "raise",
         diagnostics: bool = True,

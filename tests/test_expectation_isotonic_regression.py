@@ -57,11 +57,12 @@ def test_default_diagnostics_is_none(data: tuple[np.ndarray, np.ndarray]) -> Non
     assert model.diagnostics_ is None
 
 
-def test_default_n_chains_auto_matches_explicit_single_chain(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """n_chains="auto" with the default diagnostics=False should behave like the explicit n_chains=1."""
+def test_default_chains_are_independent_of_diagnostics(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """Recording diagnostics leaves sampling and the fitted predictor unchanged."""
     X, y = data
     default_model = ExpectationIsotonicRegression(random_state=0).fit(X, y)
-    explicit_model = ExpectationIsotonicRegression(n_chains=1, random_state=0).fit(X, y)
+    explicit_model = ExpectationIsotonicRegression(diagnostics=True, random_state=0).fit(X, y)
+    assert default_model.n_chains == 5
     np.testing.assert_array_equal(default_model.y_thresholds_, explicit_model.y_thresholds_)
 
 
@@ -79,8 +80,8 @@ def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
     assert model.diagnostics_.draws.shape == (n_chains, rounds, len(model.X_thresholds_))
 
 
-def test_diagnostics_auto_n_chains_defaults_to_five(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """n_chains="auto" should resolve to 5 chains once diagnostics are requested."""
+def test_diagnostics_n_chains_defaults_to_five(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """The default chain count is 5."""
     X, y = data
     model = ExpectationIsotonicRegression(
         diagnostics=True, termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0
@@ -382,6 +383,7 @@ INVALID_PARAMS: list[tuple[dict[str, Any], str]] = [
     ({"on_nonconvergence": "ignore"}, "on_nonconvergence"),
     ({"n_chains": 0}, "n_chains"),
     ({"n_chains": "many"}, "n_chains"),
+    ({"n_chains": "auto"}, "n_chains"),
     ({"diagnostics": "yes"}, "diagnostics"),
     ({"increasing": "maybe"}, "increasing"),
     ({"allow_fractional_y": 1}, "allow_fractional_y"),
