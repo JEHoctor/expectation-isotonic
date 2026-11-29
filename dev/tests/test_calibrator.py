@@ -7,6 +7,7 @@ import pytest
 from probmetrics.calibrators import MulticlassOneVsOneCalibrator, MulticlassOneVsRestCalibrator
 from sklearn.base import clone
 
+from expectation_isotonic.termination import FixedDrawCount
 from expectation_isotonic_dev.calibrator import EIRCalibrator
 from expectation_isotonic_dev.dev_eir import DevEIR
 from expectation_isotonic_dev.synthetic.cases import OVERCONFIDENT_PROBABILITY, UNDERCONFIDENT_PROBABILITY
@@ -27,7 +28,7 @@ def _to_probs(scores: np.ndarray) -> np.ndarray:
 
 def test_fit_predict_proba_returns_valid_probabilities(binary_experiment: Experiment) -> None:
     """predict_proba should return a valid probability distribution over both classes."""
-    cal = EIRCalibrator(DevEIR(gibbs_rounds=100, random_state=0))
+    cal = EIRCalibrator(DevEIR(termination_method=FixedDrawCount(rounds=100, batch_size=100), random_state=0))
     cal.fit(_to_probs(binary_experiment.X_cal), binary_experiment.y_cal)
 
     proba = cal.predict_proba(_to_probs(binary_experiment.X_test))
@@ -41,7 +42,7 @@ def test_fit_predict_proba_returns_valid_probabilities(binary_experiment: Experi
 def test_calibration_improves_on_overconfident_scenario() -> None:
     """On a known overconfident calibration curve, calibrated probabilities should be closer to ground truth."""
     experiment = OVERCONFIDENT_PROBABILITY.generate(n_cal=2000, n_test=500, random_state=0)
-    cal = EIRCalibrator(DevEIR(gibbs_rounds=200, random_state=0))
+    cal = EIRCalibrator(DevEIR(termination_method=FixedDrawCount(rounds=200, batch_size=200), random_state=0))
     cal.fit(_to_probs(experiment.X_cal), experiment.y_cal)
 
     true_p = OVERCONFIDENT_PROBABILITY.calibration_function(experiment.X_test)
@@ -56,7 +57,9 @@ def test_calibration_improves_on_overconfident_scenario() -> None:
 def test_fitted_eir_attribute_exposes_get_arviz(binary_experiment: Experiment) -> None:
     """Diagnostics aren't re-exposed on the wrapper; the fitted `eir_` attribute's own get_arviz() should work."""
     gibbs_rounds = 50
-    cal = EIRCalibrator(DevEIR(gibbs_rounds=gibbs_rounds, random_state=0))
+    cal = EIRCalibrator(
+        DevEIR(termination_method=FixedDrawCount(rounds=gibbs_rounds, batch_size=gibbs_rounds), random_state=0)
+    )
     cal.fit(_to_probs(binary_experiment.X_cal), binary_experiment.y_cal)
 
     datatree = cal.eir_.get_arviz()
@@ -69,7 +72,7 @@ def test_fitted_eir_attribute_exposes_get_arviz(binary_experiment: Experiment) -
 
 def test_clone_round_trips_unfitted_eir_parameter() -> None:
     """sklearn.base.clone() must reproduce the original, unfitted eir parameter (required for OvR/OvO wrapping)."""
-    eir = DevEIR(gibbs_rounds=42, random_state=1)
+    eir = DevEIR(termination_method=FixedDrawCount(rounds=42, batch_size=42), random_state=1)
     cal = EIRCalibrator(eir)
     cal.fit(_to_probs(np.array([0.1, 0.5, 0.9])), np.array([0, 1, 1]))
 
@@ -87,7 +90,9 @@ def test_multiclass_one_vs_rest_composition() -> None:
     x_probs = rng.dirichlet(np.ones(n_classes), size=n_samples)
     y = rng.integers(0, n_classes, size=n_samples)
 
-    ovr = MulticlassOneVsRestCalibrator(EIRCalibrator(DevEIR(gibbs_rounds=50, random_state=0)))
+    ovr = MulticlassOneVsRestCalibrator(
+        EIRCalibrator(DevEIR(termination_method=FixedDrawCount(rounds=50, batch_size=50), random_state=0))
+    )
     ovr.fit(x_probs, y)
     proba = ovr.predict_proba(x_probs)
 
@@ -103,7 +108,9 @@ def test_multiclass_one_vs_one_composition() -> None:
     x_probs = rng.dirichlet(np.ones(n_classes), size=n_samples)
     y = rng.integers(0, n_classes, size=n_samples)
 
-    ovo = MulticlassOneVsOneCalibrator(EIRCalibrator(DevEIR(gibbs_rounds=50, random_state=0)))
+    ovo = MulticlassOneVsOneCalibrator(
+        EIRCalibrator(DevEIR(termination_method=FixedDrawCount(rounds=50, batch_size=50), random_state=0))
+    )
     ovo.fit(x_probs, y)
     proba = ovo.predict_proba(x_probs)
 

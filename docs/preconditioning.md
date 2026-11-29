@@ -10,7 +10,7 @@ chain has somewhere to move locally without leaving the neighborhood of the isot
 
 The current (and, as of this writing, only) method is a fixed-strength linear ramp: each pool's values are
 offset by a `np.linspace` between two endpoints derived from its immediate neighbor pools' values, scaled by
-`preconditioning_strength`. It only looks at neighboring pool values — never at how the individual points
+`LinearPreconditioningInitialization.strength`. It only looks at neighboring pool values — never at how the individual points
 *within* a pool relate to each other or to the pool's own average.
 
 ## Motivation to explore alternatives
@@ -18,7 +18,7 @@ offset by a `np.linspace` between two endpoints derived from its immediate neigh
 - The ramp shape is uninformed by the pool's own data. A pool made of two very unequal-weight, far-apart `y`
   values arguably wants a different ramp than a pool of many similar-weight, similar `y` values — the linear
   method treats them identically.
-- `preconditioning_strength` is a single global knob. There's no mechanism for a method to decide, per pool,
+- `LinearPreconditioningInitialization.strength` is a single global knob. There's no mechanism for a method to decide, per pool,
   how far it's safe or useful to move.
 - Track this work in Forgejo issue #13.
 
@@ -83,9 +83,9 @@ risks over-fitting the theory to intuition rather than to how the chains actuall
 
 ## Plan
 
-1. Give the library a pluggable preconditioning-method interface (`preconditioning_method`), so alternative
-   strategies can be defined, swapped, and compared without forking `_build_y` — see
-   `PreconditioningContext` in `src/expectation_isotonic/__init__.py`.
+1. Use the pluggable `MCMCInitializationMethod` interface in `src/expectation_isotonic/initialization/base.py`.
+   It currently receives the pooled isotonic fit. A gradient-informed strategy will also need the per-point target
+   rates and weights described above.
 2. Build dev-side tooling to fit the same data under several preconditioning methods (same `random_state`)
    and compare their Gibbs diagnostics — mixing, chain means, and the PCA visualizations being added
    alongside this (3D, KDE-overlay, depth-colored).

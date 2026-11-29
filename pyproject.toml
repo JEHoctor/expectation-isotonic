@@ -54,7 +54,6 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"__init__.py" = ["F401"]  # Ignore unused-import in __init__.py files.
 "**/tests/*" = [
     "S101",      # Assert statements are allowed in tests.
     "INP001",    # No need to create __init__.py files in the tests/ directory; only pytest runs the tests.

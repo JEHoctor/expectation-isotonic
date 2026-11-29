@@ -11,19 +11,26 @@ import plotly.express as px
 import plotly.graph_objects as go
 import seaborn as sns
 from arviz_base import from_dict
-
-# RandomState is used as an annotation on DevEIR.__init__, so it must be resolvable at runtime, not just under
-# TYPE_CHECKING -- see the identical comment on ExpectationIsotonicRegression.__init__ for why.
-from numpy.random import RandomState  # noqa: TC002
 from sklearn.decomposition import PCA
 from sklearn.utils.validation import check_is_fitted
 
-from expectation_isotonic import ExpectationIsotonicRegression, GibbsDiagnostics, PreconditioningMethod
+from expectation_isotonic import (
+    DEFAULT_INITIALIZATION_METHOD,
+    DEFAULT_MCMC_SAMPLER_METHOD,
+    DEFAULT_TERMINATION_METHOD,
+    ExpectationIsotonicRegression,
+    GibbsDiagnostics,
+)
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.colors import Colormap
+    from numpy.random import RandomState
     from xarray import DataTree
+
+    from expectation_isotonic.initialization import MCMCInitializationMethod
+    from expectation_isotonic.sampling import MCMCSamplerMethod
+    from expectation_isotonic.termination import MCMCTerminationMethod
 
 __all__ = ["DevEIR"]
 
@@ -125,41 +132,31 @@ class DevEIR(ExpectationIsotonicRegression):
 
     def __init__(  # noqa: PLR0913 # ignore too-many-args
         self,
-        preconditioning_strength: float = 2 / 3,
-        gibbs_rounds: int = 1_000,
-        n_chains: int | Literal["auto"] = "auto",
         *,
-        preconditioning_method: Literal["linear"] | PreconditioningMethod = "linear",
+        initialization_method: MCMCInitializationMethod = DEFAULT_INITIALIZATION_METHOD,
+        mcmc_sampler_method: MCMCSamplerMethod = DEFAULT_MCMC_SAMPLER_METHOD,
+        termination_method: MCMCTerminationMethod = DEFAULT_TERMINATION_METHOD,
+        n_chains: int | Literal["auto"] = "auto",
+        max_draws: int = 1_000_000,
+        on_nonconvergence: Literal["raise", "warn"] = "raise",
         diagnostics: bool = True,
         increasing: bool | Literal["auto"] = "auto",
         allow_fractional_y: bool = False,
         out_of_bounds: Literal["nan", "clip", "raise"] = "clip",
         random_state: int | RandomState | None = None,
     ) -> None:
-        """Initialize the estimator.
+        """Initialize with the base estimator parameters and dev-specific defaults.
 
-        See `ExpectationIsotonicRegression.__init__` for the meaning of each parameter; only the defaults for
-        `diagnostics` and `out_of_bounds` differ.
-
-        Args:
-            preconditioning_strength (float): See `ExpectationIsotonicRegression.__init__`. Defaults to 2/3.
-            gibbs_rounds (int): See `ExpectationIsotonicRegression.__init__`. Defaults to 1_000.
-            n_chains (int | Literal["auto"]): See `ExpectationIsotonicRegression.__init__`. Defaults to "auto".
-            preconditioning_method (Literal["linear"] | PreconditioningMethod): See
-                `ExpectationIsotonicRegression.__init__`. Defaults to "linear".
-            diagnostics (bool): See `ExpectationIsotonicRegression.__init__`. Defaults to True.
-            increasing (bool | Literal["auto"]): See `ExpectationIsotonicRegression.__init__`. Defaults to "auto".
-            allow_fractional_y (bool): See `ExpectationIsotonicRegression.__init__`. Defaults to False.
-            out_of_bounds (Literal["nan", "clip", "raise"]): See `ExpectationIsotonicRegression.__init__`. Defaults
-                to "clip".
-            random_state (int | RandomState | None): See `ExpectationIsotonicRegression.__init__`. Defaults to
-                None.
+        See ExpectationIsotonicRegression for parameter descriptions. DevEIR enables diagnostics and clips
+        out-of-bounds predictions by default.
         """
         super().__init__(
-            preconditioning_strength=preconditioning_strength,
-            gibbs_rounds=gibbs_rounds,
+            initialization_method=initialization_method,
+            mcmc_sampler_method=mcmc_sampler_method,
+            termination_method=termination_method,
             n_chains=n_chains,
-            preconditioning_method=preconditioning_method,
+            max_draws=max_draws,
+            on_nonconvergence=on_nonconvergence,
             diagnostics=diagnostics,
             increasing=increasing,
             allow_fractional_y=allow_fractional_y,

@@ -1,4 +1,6 @@
-from typing import Any, Literal
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
@@ -6,21 +8,29 @@ import pytest
 from expectation_isotonic import (
     ExpectationIsotonicRegression,
     InvalidParameterError,
-    PreconditioningContext,
-    PreconditioningMethod,
     _make_unique,
 )
+from expectation_isotonic.initialization import LinearPreconditioningInitialization, MCMCInitializationMethod
+from expectation_isotonic.termination import FixedDrawCount
+
+if TYPE_CHECKING:
+    from numpy.random import RandomState
+
+    from expectation_isotonic.isotonic import IsotonicRegressionResult
 
 
-def _identity_preconditioning_method(context: PreconditioningContext) -> np.ndarray:
-    """A trivial preconditioning method for testing: don't precondition at all."""
-    isotonic_y = context.isotonic_result.x
-    return isotonic_y.copy()
+class _IdentityInitialization(MCMCInitializationMethod):
+    def initialize(self, n: int, isotonic_result: IsotonicRegressionResult, rng: RandomState) -> np.ndarray:
+        del rng
+        return np.repeat(isotonic_result.x[None, :], n, axis=0)
 
 
-# preconditioning_method values to check against the shared contract in test_preconditioning_method_produces_a_valid_gibbs_seed.
+# initialization_method values to check against the shared contract in test_initialization_method_produces_a_valid_gibbs_seed.
 # New methods (see docs/preconditioning.md) should be added here.
-PRECONDITIONING_METHODS_UNDER_TEST = {"linear": "linear", "identity": _identity_preconditioning_method}
+PRECONDITIONING_METHODS_UNDER_TEST = {
+    "linear": LinearPreconditioningInitialization(),
+    "identity": _IdentityInitialization(),
+}
 
 
 @pytest.fixture
@@ -58,9 +68,12 @@ def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
     """diagnostics=True should return draws shaped (n_chains, rounds, n_thresholds)."""
     X, y = data
     n_chains, rounds = 3, 50
-    model = ExpectationIsotonicRegression(diagnostics=True, n_chains=n_chains, gibbs_rounds=rounds, random_state=0).fit(
-        X, y
-    )
+    model = ExpectationIsotonicRegression(
+        diagnostics=True,
+        n_chains=n_chains,
+        termination_method=FixedDrawCount(rounds=rounds, batch_size=rounds),
+        random_state=0,
+    ).fit(X, y)
     assert model.diagnostics_ is not None
     assert model.diagnostics_.draws.shape == (n_chains, rounds, len(model.X_thresholds_))
 
@@ -68,28 +81,32 @@ def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
 def test_diagnostics_auto_n_chains_defaults_to_five(data: tuple[np.ndarray, np.ndarray]) -> None:
     """n_chains="auto" should resolve to 5 chains once diagnostics are requested."""
     X, y = data
-    model = ExpectationIsotonicRegression(diagnostics=True, gibbs_rounds=10, random_state=0).fit(X, y)
+    model = ExpectationIsotonicRegression(
+        diagnostics=True, termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0
+    ).fit(X, y)
     assert model.diagnostics_ is not None
     assert model.diagnostics_.draws.shape[0] == 5
 
 
-def test_diagnostics_includes_isotonic_result_and_preconditioned_y(data: tuple[np.ndarray, np.ndarray]) -> None:
+def test_diagnostics_includes_isotonic_result_and_initial_points(data: tuple[np.ndarray, np.ndarray]) -> None:
     """diagnostics=True should also record the isotonic solution and its preconditioned form."""
     X, y = data
-    model = ExpectationIsotonicRegression(diagnostics=True, gibbs_rounds=10, random_state=0).fit(X, y)
+    model = ExpectationIsotonicRegression(
+        diagnostics=True, termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0
+    ).fit(X, y)
     n_thresholds = len(model.X_thresholds_)
     assert model.diagnostics_ is not None
     result = model.diagnostics_.isotonic_result
     assert result.x.shape == (n_thresholds,)
     assert result.log_loss * float(np.sum(result.weights)) == pytest.approx(result.total_log_loss)
-    assert model.diagnostics_.preconditioned_y.shape == (n_thresholds,)
+    assert model.diagnostics_.initial_points.shape == (5, n_thresholds)
 
 
 @pytest.mark.parametrize(
-    "preconditioning_method", PRECONDITIONING_METHODS_UNDER_TEST.values(), ids=PRECONDITIONING_METHODS_UNDER_TEST.keys()
+    "initialization_method", PRECONDITIONING_METHODS_UNDER_TEST.values(), ids=PRECONDITIONING_METHODS_UNDER_TEST.keys()
 )
-def test_preconditioning_method_produces_a_valid_gibbs_seed(
-    data: tuple[np.ndarray, np.ndarray], preconditioning_method: Literal["linear"] | PreconditioningMethod
+def test_initialization_method_produces_a_valid_gibbs_seed(
+    data: tuple[np.ndarray, np.ndarray], initialization_method: MCMCInitializationMethod
 ) -> None:
     """Any preconditioning method must return values in [0, 1], shaped and ordered like the isotonic solution.
 
@@ -99,25 +116,33 @@ def test_preconditioning_method_produces_a_valid_gibbs_seed(
     """
     X, y = data
     model = ExpectationIsotonicRegression(
-        preconditioning_method=preconditioning_method, diagnostics=True, gibbs_rounds=5, random_state=0
+        initialization_method=initialization_method,
+        diagnostics=True,
+        termination_method=FixedDrawCount(rounds=5, batch_size=5),
+        random_state=0,
     ).fit(X, y)
     assert model.diagnostics_ is not None
-    preconditioned_y = model.diagnostics_.preconditioned_y
+    initial_points = model.diagnostics_.initial_points
 
-    assert preconditioned_y.shape == model.diagnostics_.isotonic_result.x.shape
-    assert np.all((preconditioned_y >= 0.0) & (preconditioned_y <= 1.0))
-    diffs = np.diff(preconditioned_y)
+    assert initial_points.shape == (5, len(model.diagnostics_.isotonic_result.x))
+    assert np.all((initial_points >= 0.0) & (initial_points <= 1.0))
+    diffs = np.diff(initial_points)
     assert np.all(diffs >= 0) if model.increasing_ else np.all(diffs <= 0)
 
 
-def test_custom_preconditioning_method_is_invoked(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """A callable preconditioning_method should be used in place of the built-in "linear" method."""
+def test_custom_initialization_method_is_invoked(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """A callable initialization_method should be used in place of the built-in "linear" method."""
     X, y = data
     model = ExpectationIsotonicRegression(
-        preconditioning_method=_identity_preconditioning_method, diagnostics=True, gibbs_rounds=5, random_state=0
+        initialization_method=_IdentityInitialization(),
+        diagnostics=True,
+        termination_method=FixedDrawCount(rounds=5, batch_size=5),
+        random_state=0,
     ).fit(X, y)
     assert model.diagnostics_ is not None
-    np.testing.assert_array_equal(model.diagnostics_.preconditioned_y, model.diagnostics_.isotonic_result.x)
+    np.testing.assert_array_equal(
+        model.diagnostics_.initial_points, np.repeat(model.diagnostics_.isotonic_result.x[None, :], 5, axis=0)
+    )
 
 
 def test_fit_is_deterministic_given_random_state(data: tuple[np.ndarray, np.ndarray]) -> None:
@@ -169,10 +194,15 @@ def test_fit_rejects_y_outside_unit_interval(y: np.ndarray, allow_fractional_y: 
     X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
 
     if allow_fractional_y is None:
-        model = ExpectationIsotonicRegression(gibbs_rounds=10, n_chains=1, random_state=0)
+        model = ExpectationIsotonicRegression(
+            termination_method=FixedDrawCount(rounds=10, batch_size=10), n_chains=1, random_state=0
+        )
     else:
         model = ExpectationIsotonicRegression(
-            gibbs_rounds=10, n_chains=1, random_state=0, allow_fractional_y=allow_fractional_y
+            termination_method=FixedDrawCount(rounds=10, batch_size=10),
+            n_chains=1,
+            random_state=0,
+            allow_fractional_y=allow_fractional_y,
         )
 
     with pytest.raises(ValueError, match=r"y must be within \[0, 1\]"):
@@ -190,9 +220,12 @@ def test_allow_fractional_y_false_accepts_exact_binary_labels() -> None:
     X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
     y = np.array([0.0, 0.0, 1.0, 1.0, 1.0])
 
-    model = ExpectationIsotonicRegression(gibbs_rounds=10, n_chains=1, random_state=0, allow_fractional_y=False).fit(
-        X, y
-    )
+    model = ExpectationIsotonicRegression(
+        termination_method=FixedDrawCount(rounds=10, batch_size=10),
+        n_chains=1,
+        random_state=0,
+        allow_fractional_y=False,
+    ).fit(X, y)
 
     assert np.all(np.isfinite(model.y_thresholds_))
 
@@ -207,7 +240,12 @@ def test_allow_fractional_y_false_rejects_fractional_labels() -> None:
     X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
     y = np.array([0.0, 0.3, 0.5, 0.7, 1.0])
 
-    model = ExpectationIsotonicRegression(gibbs_rounds=10, n_chains=1, random_state=0, allow_fractional_y=False)
+    model = ExpectationIsotonicRegression(
+        termination_method=FixedDrawCount(rounds=10, batch_size=10),
+        n_chains=1,
+        random_state=0,
+        allow_fractional_y=False,
+    )
 
     with pytest.raises(ValueError, match="allow_fractional_y=False"):
         model.fit(X, y)
@@ -225,7 +263,11 @@ def test_allow_fractional_y_true_accepts_fractional_labels() -> None:
     y = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
 
     model = ExpectationIsotonicRegression(
-        gibbs_rounds=10, n_chains=1, random_state=0, allow_fractional_y=True, increasing="auto"
+        termination_method=FixedDrawCount(rounds=10, batch_size=10),
+        n_chains=1,
+        random_state=0,
+        allow_fractional_y=True,
+        increasing="auto",
     )
     model.fit(X, y)
 
@@ -293,11 +335,12 @@ def test_fit_handles_float32_near_duplicate_x_without_corruption() -> None:
 # One invalid value per constructor parameter, paired with the substring its error message must contain. These
 # exercise _validate_params, which replaced sklearn's private _parameter_constraints/_fit_context machinery.
 INVALID_PARAMS: list[tuple[dict[str, Any], str]] = [
-    ({"preconditioning_strength": 1.5}, "preconditioning_strength"),
-    ({"preconditioning_strength": "two thirds"}, "preconditioning_strength"),
-    ({"preconditioning_method": "quadratic"}, "preconditioning_method"),
-    ({"gibbs_rounds": -1}, "gibbs_rounds"),
-    ({"gibbs_rounds": 10.5}, "gibbs_rounds"),
+    ({"initialization_method": "quadratic"}, "initialization_method"),
+    ({"mcmc_sampler_method": None}, "mcmc_sampler_method"),
+    ({"termination_method": None}, "termination_method"),
+    ({"max_draws": 0}, "max_draws"),
+    ({"max_draws": 10.5}, "max_draws"),
+    ({"on_nonconvergence": "ignore"}, "on_nonconvergence"),
     ({"n_chains": 0}, "n_chains"),
     ({"n_chains": "many"}, "n_chains"),
     ({"diagnostics": "yes"}, "diagnostics"),
@@ -324,25 +367,16 @@ def test_fit_rejects_invalid_parameters(
         model.fit(X, y)
 
 
-# Values that are unusual but valid: sklearn's Interval(RealNotInt, ...) idiom would have rejected the integer
-# preconditioning_strength values, which is a distinction that carries no meaning for a plain fraction.
-@pytest.mark.parametrize("params", [{"preconditioning_strength": 0}, {"preconditioning_strength": 1}])
-def test_fit_accepts_integer_preconditioning_strength(
-    data: tuple[np.ndarray, np.ndarray], params: dict[str, Any]
-) -> None:
-    """An int 0 or 1 should be accepted for preconditioning_strength, the same as the equivalent float."""
-    X, y = data
-    model = ExpectationIsotonicRegression(gibbs_rounds=10, random_state=0, **params)
-
-    model.fit(X, y)
-
-    assert np.all(np.isfinite(model.y_thresholds_))
+@pytest.mark.parametrize("strength", [0, 1])
+def test_linear_initialization_accepts_integer_strength(strength: int) -> None:
+    """Integer endpoints are valid strengths."""
+    assert LinearPreconditioningInitialization(strength=strength).strength == strength
 
 
 def test_set_params_is_validated_at_fit_time(data: tuple[np.ndarray, np.ndarray]) -> None:
     """Validation must run in fit, not __init__, so that a bad value introduced by set_params is still caught."""
     X, y = data
-    model = ExpectationIsotonicRegression(gibbs_rounds=10, random_state=0)
+    model = ExpectationIsotonicRegression(termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0)
     model.set_params(n_chains=0)
 
     with pytest.raises(ValueError, match="n_chains"):
