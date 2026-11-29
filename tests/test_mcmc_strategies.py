@@ -12,7 +12,7 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.model_selection import GridSearchCV
 
 from expectation_isotonic import ExpectationIsotonicRegression, MCMCConvergenceError
-from expectation_isotonic.initialization import LinearInitialization, MCMCInitializationMethod
+from expectation_isotonic.initialization import LinearPreconditioningInitialization, MCMCInitializationMethod
 from expectation_isotonic.isotonic import isotonic_regression
 from expectation_isotonic.sampling import GibbsSampler, MCMCSamplerMethod, MCMCSamplerState
 from expectation_isotonic.termination import FixedDrawCount, MCMCTerminationMethod
@@ -173,7 +173,7 @@ def test_default_strategies_exchange_chain_first_arrays(n_params: int) -> None:
     rng = RandomState(0)
     weights = np.ones(n_params)
     result = isotonic_regression(np.linspace(0, 1, n_params), weights, increasing=True)
-    points = LinearInitialization().initialize(n_chains, result, rng)
+    points = LinearPreconditioningInitialization().initialize(n_chains, result, rng)
     assert points.shape == (n_chains, n_params)
 
     sampler = GibbsSampler().build(weights, weights, rng, increasing=True)

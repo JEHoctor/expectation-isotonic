@@ -10,7 +10,7 @@ from expectation_isotonic import (
     InvalidParameterError,
     _make_unique,
 )
-from expectation_isotonic.initialization import LinearInitialization, MCMCInitializationMethod
+from expectation_isotonic.initialization import LinearPreconditioningInitialization, MCMCInitializationMethod
 from expectation_isotonic.termination import FixedDrawCount
 
 if TYPE_CHECKING:
@@ -27,7 +27,10 @@ class _IdentityInitialization(MCMCInitializationMethod):
 
 # initialization_method values to check against the shared contract in test_initialization_method_produces_a_valid_gibbs_seed.
 # New methods (see docs/preconditioning.md) should be added here.
-PRECONDITIONING_METHODS_UNDER_TEST = {"linear": LinearInitialization(), "identity": _IdentityInitialization()}
+PRECONDITIONING_METHODS_UNDER_TEST = {
+    "linear": LinearPreconditioningInitialization(),
+    "identity": _IdentityInitialization(),
+}
 
 
 @pytest.fixture
@@ -367,7 +370,7 @@ def test_fit_rejects_invalid_parameters(
 @pytest.mark.parametrize("strength", [0, 1])
 def test_linear_initialization_accepts_integer_strength(strength: int) -> None:
     """Integer endpoints are valid strengths."""
-    assert LinearInitialization(strength=strength).strength == strength
+    assert LinearPreconditioningInitialization(strength=strength).strength == strength
 
 
 def test_set_params_is_validated_at_fit_time(data: tuple[np.ndarray, np.ndarray]) -> None:

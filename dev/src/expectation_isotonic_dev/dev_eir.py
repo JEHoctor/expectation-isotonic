@@ -19,20 +19,21 @@ from sklearn.decomposition import PCA
 from sklearn.utils.validation import check_is_fitted
 
 from expectation_isotonic import (
-    _DEFAULT_INITIALIZATION_METHOD,
-    _DEFAULT_MCMC_SAMPLER_METHOD,
-    _DEFAULT_TERMINATION_METHOD,
+    DEFAULT_INITIALIZATION_METHOD,
+    DEFAULT_MCMC_SAMPLER_METHOD,
+    DEFAULT_TERMINATION_METHOD,
     ExpectationIsotonicRegression,
     GibbsDiagnostics,
 )
-from expectation_isotonic.initialization import MCMCInitializationMethod  # noqa: TC001
-from expectation_isotonic.sampling import MCMCSamplerMethod  # noqa: TC001
-from expectation_isotonic.termination import MCMCTerminationMethod  # noqa: TC001
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.colors import Colormap
     from xarray import DataTree
+
+    from expectation_isotonic.initialization import MCMCInitializationMethod
+    from expectation_isotonic.sampling import MCMCSamplerMethod
+    from expectation_isotonic.termination import MCMCTerminationMethod
 
 __all__ = ["DevEIR"]
 
@@ -135,9 +136,9 @@ class DevEIR(ExpectationIsotonicRegression):
     def __init__(  # noqa: PLR0913 # ignore too-many-args
         self,
         *,
-        initialization_method: MCMCInitializationMethod = _DEFAULT_INITIALIZATION_METHOD,
-        mcmc_sampler_method: MCMCSamplerMethod = _DEFAULT_MCMC_SAMPLER_METHOD,
-        termination_method: MCMCTerminationMethod = _DEFAULT_TERMINATION_METHOD,
+        initialization_method: MCMCInitializationMethod = DEFAULT_INITIALIZATION_METHOD,
+        mcmc_sampler_method: MCMCSamplerMethod = DEFAULT_MCMC_SAMPLER_METHOD,
+        termination_method: MCMCTerminationMethod = DEFAULT_TERMINATION_METHOD,
         n_chains: int | Literal["auto"] = "auto",
         max_draws: int = 1_000_000,
         on_nonconvergence: Literal["raise", "warn"] = "raise",

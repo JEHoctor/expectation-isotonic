@@ -1,4 +1,4 @@
-"""Tooling for comparing alternative preconditioning methods against the same data.
+"""Tooling for comparing alternative initialization methods against the same data.
 
 See docs/preconditioning.md for why preconditioning exists and the design space around it.
 """
@@ -16,10 +16,10 @@ if TYPE_CHECKING:
 
     from expectation_isotonic.initialization import MCMCInitializationMethod
 
-__all__ = ["fit_with_preconditioning_methods"]
+__all__ = ["fit_with_initialization_methods"]
 
 
-def fit_with_preconditioning_methods(
+def fit_with_initialization_methods(
     X: np.ndarray,
     y: np.ndarray,
     methods: Mapping[str, MCMCInitializationMethod],
@@ -27,11 +27,11 @@ def fit_with_preconditioning_methods(
     random_state: int | None = None,
     **fit_kwargs: Any,  # noqa: ANN401 # ignore any-type, this forwards arbitrary DevEIR constructor kwargs
 ) -> dict[str, DevEIR]:
-    """Fit the same data once per preconditioning method, all with the same random_state, for comparison.
+    """Fit the same data once per initialization method, all with the same random_state, for comparison.
 
     Every other DevEIR constructor argument (termination_method, n_chains, increasing, etc.) is shared across all
     methods; pass it through fit_kwargs. Using the same random_state for every fit means any difference in the
-    resulting chains (e.g. via DevEIR's plot_gibbs_chains_pca) is attributable to the preconditioning method, not
+    resulting chains (e.g. via DevEIR's plot_gibbs_chains_pca) is attributable to the initialization method, not
     to independent randomness.
 
     Args:
