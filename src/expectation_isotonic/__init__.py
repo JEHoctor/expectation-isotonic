@@ -7,10 +7,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 import numpy as np
 
-# RandomState is used as an annotation on ExpectationIsotonicRegression.__init__, so it must be resolvable at
-# runtime, not just under TYPE_CHECKING: sklearn's BaseEstimator._get_param_names() calls inspect.signature(init)
-# on every fit()/get_params() call, and Python 3.14's lazy-annotation machinery (PEP 649) evaluates every
-# annotation the first time anything touches __annotations__.
+# Keep the public constructor annotation resolvable by typing.get_type_hints().
 from numpy.random import RandomState  # noqa: TC002
 from scipy import interpolate
 from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin
@@ -19,7 +16,7 @@ from sklearn.utils import check_array, check_consistent_length, check_random_sta
 from sklearn.utils.validation import check_is_fitted
 
 from expectation_isotonic.initialization import LinearPreconditioningInitialization, MCMCInitializationMethod
-from expectation_isotonic.isotonic import IsotonicRegressionResult, isotonic_regression
+from expectation_isotonic.isotonic import isotonic_regression
 from expectation_isotonic.sampling import GibbsSampler, MCMCSamplerMethod
 from expectation_isotonic.termination import FixedDrawCount, MCMCTerminationMethod
 
@@ -32,6 +29,8 @@ if TYPE_CHECKING:
     # from the community type stubs we depend on.
     from sklearn.utils._tags import Tags  # type: ignore[attr-defined]  # ty: ignore[unresolved-import]
 
+    from expectation_isotonic.isotonic import IsotonicRegressionResult
+
 __all__ = [
     "DEFAULT_INITIALIZATION_METHOD",
     "DEFAULT_MCMC_SAMPLER_METHOD",
@@ -39,7 +38,6 @@ __all__ = [
     "ExpectationIsotonicRegression",
     "GibbsDiagnostics",
     "InvalidParameterError",
-    "IsotonicRegressionResult",
     "MCMCConvergenceError",
 ]
 
@@ -50,7 +48,7 @@ DEFAULT_TERMINATION_METHOD = FixedDrawCount(rounds=1_000, batch_size=1_000)
 
 
 class MCMCConvergenceError(RuntimeError):
-    """The draw budget was exhausted before termination, but the fitted predictor is available."""
+    """Sampling reached the draw budget without convergence. The fitted predictor is available."""
 
 
 class InvalidParameterError(ValueError, TypeError):
@@ -232,7 +230,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             mcmc_sampler_method (MCMCSamplerMethod): Generate posterior draws. Defaults to even/odd Gibbs sampling.
             termination_method (MCMCTerminationMethod): Decide when to stop. Defaults to 1,000 draws per chain.
             n_chains (int | Literal["auto"]): Number of chains. "auto" uses five with diagnostics and one otherwise.
-            max_draws (int): Positive hard limit on draws per chain. Defaults to 1,000,000.
+            max_draws (int): Positive draw budget per chain, checked after each full batch. Defaults to 1,000,000.
             on_nonconvergence (Literal["raise", "warn"]): Raise MCMCConvergenceError or emit ConvergenceWarning
                 after fitting if the termination checker rejects the last allowed batch. Defaults to "raise".
             diagnostics (bool): Collect Gibbs sampling diagnostics during fit, exposed as `diagnostics_`
@@ -371,15 +369,14 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         checker = self.termination_method.checker()
 
         points = initial_points
-        total = np.zeros(len(unique_X), dtype=np.float64)
+        batch_means = []
         kept_draws = []
         rounds = 0
         converged = False
         while not converged and rounds < self.max_draws:
-            batch_size = min(period, self.max_draws - rounds)
-            draws = sampler.sample(points, batch_size)
-            total += draws.sum(axis=(0, 1), dtype=np.float64)
-            rounds += batch_size
+            draws = sampler.sample(points, period)
+            batch_means.append(draws.mean(axis=(0, 1), dtype=np.float64))
+            rounds += period
             converged = checker(draws)
             if self.diagnostics:
                 kept_draws.append(draws)
@@ -395,7 +392,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
                 draws=recorded, isotonic_result=isotonic_result, initial_points=initial_points
             )
         self.X_min_, self.X_max_ = np.min(unique_X), np.max(unique_X)
-        return unique_X, (total / (rounds * n_chains)).astype(X.dtype)
+        return unique_X, np.mean(batch_means, axis=0).astype(X.dtype)
 
     def fit(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None) -> Self:
         """Fit the model using X, y as training data.
@@ -414,7 +411,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         Raises:
             InvalidParameterError: If a constructor parameter is outside its documented domain.
             ValueError: If y falls outside the set of values allowed by `allow_fractional_y`.
-            MCMCConvergenceError: If the draw cap is reached without convergence and on_nonconvergence is "raise".
+            MCMCConvergenceError: If the draw budget is reached without convergence and on_nonconvergence is "raise".
                 The estimator remains fitted using the draws collected.
         """
         self._validate_params()

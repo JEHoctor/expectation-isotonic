@@ -11,10 +11,6 @@ import plotly.express as px
 import plotly.graph_objects as go
 import seaborn as sns
 from arviz_base import from_dict
-
-# RandomState is used as an annotation on DevEIR.__init__, so it must be resolvable at runtime, not just under
-# TYPE_CHECKING -- see the identical comment on ExpectationIsotonicRegression.__init__ for why.
-from numpy.random import RandomState  # noqa: TC002
 from sklearn.decomposition import PCA
 from sklearn.utils.validation import check_is_fitted
 
@@ -29,6 +25,7 @@ from expectation_isotonic import (
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.colors import Colormap
+    from numpy.random import RandomState
     from xarray import DataTree
 
     from expectation_isotonic.initialization import MCMCInitializationMethod

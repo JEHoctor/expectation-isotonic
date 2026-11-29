@@ -50,8 +50,9 @@ against a CalArena benchmark.
 - mypy runs in `strict` mode and `ty` also runs; both must pass. Suppressions for sklearn's untyped/private API use
   paired comments like `# type: ignore[...]  # ty: ignore[...]`.
 - `X`, `unique_X`, `X_cal`, `X_test` are whitelisted names (sklearn convention).
-- The `# noqa: TC002` on `from numpy.random import RandomState` is load-bearing: sklearn's `BaseEstimator` calls
-  `inspect.signature` on `__init__`, and PEP 649 lazy annotations mean the name must resolve at runtime.
+- With `from __future__ import annotations`, scikit-learn's signature inspection can read constructor parameter names
+  without evaluating their annotations. Keep annotation imports at runtime when the public API needs
+  `typing.get_type_hints()` to resolve them.
 
 ## Architecture of the library (`src/expectation_isotonic/__init__.py`)
 
@@ -75,10 +76,10 @@ The fit pipeline in `ExpectationIsotonicRegression._build_y` is:
    in `diagnostics_`.
 6. **Terminate** — the estimator checks the termination strategy between batches. By default, `termination/fixed.py`
    requests 1,000 draws per chain in one batch. `FixedDrawCount(rounds=..., batch_size=...)` stops at the first
-   check at or above its requested draw count. The estimator caps draws at `max_draws` per chain and records
-   the outcome in `converged_` and `n_draws_`. If the checker rejects the final batch, the predictor is fitted
-   from the available draws and `fit()` raises `MCMCConvergenceError` or emits `ConvergenceWarning` according to
-   `on_nonconvergence`.
+   check at or above its requested draw count. The estimator checks `max_draws` per chain at batch boundaries, so
+   the final batch can exceed the budget. It averages the batch means and records the outcome in `converged_` and
+   `n_draws_`. If the checker rejects the final batch, the predictor is fitted from the available draws and
+   `fit()` raises `MCMCConvergenceError` or emits `ConvergenceWarning` according to `on_nonconvergence`.
 7. **Build predictor** — the posterior mean at each unique X becomes `X_thresholds_`/`y_thresholds_` and `_build_f`
    installs a linear `interp1d` (rebuilt on unpickle, since `f_` is dropped from state).
 

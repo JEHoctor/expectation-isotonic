@@ -22,7 +22,4 @@ class MCMCTerminationMethod(ABC):
 
     @abstractmethod
     def checker(self) -> Callable[[np.ndarray], bool]:
-        """Create a fit-local checker for batches of shape (chain, draw, parameter).
-
-        The last batch may be shorter when the estimator exhausts its draw budget.
-        """
+        """Create a fit-local checker for full batches of shape (chain, draw, parameter)."""

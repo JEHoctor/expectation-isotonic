@@ -58,7 +58,9 @@ class _SecondBatch(MCMCTerminationMethod):
 
 
 @pytest.mark.parametrize(("max_draws", "expected_rounds"), [(10, 4), (4, 4)])
-def test_strategies_resume_from_previous_batch_and_respect_draw_cap(max_draws: int, expected_rounds: int) -> None:
+def test_strategies_resume_from_previous_batch_and_accept_convergence_at_budget(
+    max_draws: int, expected_rounds: int
+) -> None:
     """Fit uses all three cloned strategies and averages each retained draw equally."""
     model = ExpectationIsotonicRegression(
         initialization_method=_ZeroInitialization(),
@@ -90,9 +92,9 @@ def test_fixed_draw_count_counts_rounds_per_chain_and_resets() -> None:
     assert not second(batch)
 
 
-@pytest.mark.parametrize(("max_draws", "expected"), [(10, 6), (5, 5)])
-def test_fixed_draw_count_respects_batch_boundaries_and_cap(max_draws: int, expected: int) -> None:
-    """The rule accepts a full batch past its target, or a shorter batch at the cap."""
+@pytest.mark.parametrize(("max_draws", "expected"), [(10, 6), (5, 6)])
+def test_fixed_draw_count_checks_full_batches_even_at_draw_budget(max_draws: int, expected: int) -> None:
+    """The last full batch can exceed both the target and the draw budget."""
     model = ExpectationIsotonicRegression(
         initialization_method=_ZeroInitialization(),
         mcmc_sampler_method=_IncrementMethod(),
@@ -113,24 +115,24 @@ def test_nonconvergence_raises_after_fitting() -> None:
     model = ExpectationIsotonicRegression(
         initialization_method=_ZeroInitialization(),
         mcmc_sampler_method=_IncrementMethod(),
-        termination_method=_SecondBatch(),
+        termination_method=FixedDrawCount(rounds=5, batch_size=2),
         max_draws=3,
         n_chains=2,
         diagnostics=True,
     )
     X = np.array([0.0, 1.0])
-    with pytest.raises(MCMCConvergenceError, match="3 draws per chain"):
+    with pytest.raises(MCMCConvergenceError, match="4 draws per chain"):
         model.fit(X, X)
 
     assert not model.converged_
-    assert model.n_draws_ == 3
-    assert model.diagnostics_ is not None
-    assert model.diagnostics_.draws.shape == (2, 3, 2)
-    np.testing.assert_array_equal(model.predict(X), [1 / 4, 1 / 4])
-
-    model.set_params(max_draws=4).fit(X, X)
-    assert model.converged_
     assert model.n_draws_ == 4
+    assert model.diagnostics_ is not None
+    assert model.diagnostics_.draws.shape == (2, 4, 2)
+    np.testing.assert_array_equal(model.predict(X), [5 / 16, 5 / 16])
+
+    model.set_params(max_draws=5).fit(X, X)
+    assert model.converged_
+    assert model.n_draws_ == 6
 
 
 def _convergence_score(estimator: ExpectationIsotonicRegression, X: np.ndarray, y: np.ndarray) -> float:
@@ -143,13 +145,13 @@ def test_grid_search_can_score_convergence_in_warning_mode() -> None:
     model = ExpectationIsotonicRegression(
         initialization_method=_ZeroInitialization(),
         mcmc_sampler_method=_IncrementMethod(),
-        termination_method=_SecondBatch(),
+        termination_method=FixedDrawCount(rounds=5, batch_size=2),
         on_nonconvergence="warn",
         out_of_bounds="clip",
     )
     search = GridSearchCV(
         model,
-        {"max_draws": [3, 4]},
+        {"max_draws": [3, 5]},
         scoring={"converged": _convergence_score, "predictive": "neg_mean_squared_error"},
         refit="converged",
         cv=2,
@@ -157,7 +159,7 @@ def test_grid_search_can_score_convergence_in_warning_mode() -> None:
     )
     X = np.linspace(0, 1, 8)
     y = np.tile([0.0, 1.0], 4)
-    with pytest.warns(ConvergenceWarning, match="3 draws per chain") as caught:
+    with pytest.warns(ConvergenceWarning, match="4 draws per chain") as caught:
         search.fit(X, y)
 
     assert len(caught) == 2
