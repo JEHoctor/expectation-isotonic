@@ -2,6 +2,7 @@
 
 Usage:
     uv run eir-benchmark --benchmark cv-binary --out results.csv
+    uv run eir-benchmark --benchmark tabrepo-binary --split development --out development.csv
     uv run eir-benchmark --list-benchmarks
 """
 
@@ -11,7 +12,7 @@ import argparse
 from pathlib import Path
 from typing import get_args
 
-from expectation_isotonic_dev.calarena.data import Benchmark
+from expectation_isotonic_dev.calarena.data import Benchmark, ExperimentSplit
 from expectation_isotonic_dev.calarena.evaluation import validate_against_calarena
 
 
@@ -23,6 +24,12 @@ def main() -> None:
         choices=get_args(Benchmark),
         default="cv-binary",
         help='CalArena benchmark to evaluate against. Defaults to "cv-binary", the smallest available benchmark.',
+    )
+    parser.add_argument(
+        "--split",
+        choices=get_args(ExperimentSplit),
+        default="all",
+        help="Select experiments by dataset. Development and comparison are available for binary benchmarks.",
     )
     parser.add_argument(
         "--out",
@@ -42,7 +49,7 @@ def main() -> None:
             print(benchmark)  # noqa: T201
         return
 
-    results = validate_against_calarena(args.benchmark)
+    results = validate_against_calarena(args.benchmark, split=args.split)
     results.write_csv(args.out)
     print(f"Wrote {results.height} rows to {args.out}")  # noqa: T201
 

@@ -31,6 +31,26 @@ Benchmark = Literal[
 ]
 
 
+ExperimentSplit = Literal["all", "development", "comparison"]
+
+_BINARY_DEVELOPMENT_DATASETS: dict[Benchmark, tuple[str, ...]] = {
+    "tabrepo-binary": ("kdd_el_nino-small", "spambase"),
+    "tabarena-binary": ("hazelnut-spread-contaminant-detection", "in_vehicle_coupon_recommendation"),
+    "cv-binary": (),
+}
+
+
+def select_experiments(table: pl.DataFrame, benchmark: Benchmark, split: ExperimentSplit) -> pl.DataFrame:
+    """Select all experiments or one side of the binary split defined in CalArena_EDA.ipynb."""
+    if split == "all":
+        return table
+    if benchmark not in _BINARY_DEVELOPMENT_DATASETS:
+        msg = "Development and comparison splits are only available for binary benchmarks."
+        raise ValueError(msg)
+    is_development = pl.col("dataset").is_in(_BINARY_DEVELOPMENT_DATASETS[benchmark])
+    return table.filter(is_development if split == "development" else ~is_development)
+
+
 def _read_array(group: h5py.Group, name: str) -> np.ndarray:
     """Read a dataset out of an HDF5 group, checked because h5py can't statically guarantee what a path resolves to."""
     node = group[name]

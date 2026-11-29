@@ -18,7 +18,7 @@ from probmetrics.metrics import Metrics
 from probmetrics.utils import expand_binary_probs
 from tqdm import tqdm
 
-from expectation_isotonic_dev.calarena.data import load_experiment, load_experiments_table
+from expectation_isotonic_dev.calarena.data import load_experiment, load_experiments_table, select_experiments
 from expectation_isotonic_dev.calarena.results import fetch_published_results
 from expectation_isotonic_dev.calibrator import EIRCalibrator
 from expectation_isotonic_dev.dev_eir import DevEIR
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     import numpy as np
     from probmetrics.calibrators import Calibrator
 
-    from expectation_isotonic_dev.calarena.data import Benchmark
+    from expectation_isotonic_dev.calarena.data import Benchmark, ExperimentSplit
     from expectation_isotonic_dev.experiment import Experiment
 
 _BINARY_METRIC_NAMES = ["brier", "logloss", "kuiper", "ece-15", "accuracy"]
@@ -54,8 +54,10 @@ def run_calibrators_on_benchmark(
     benchmark: Benchmark,
     calibrators: dict[str, Callable[[], Calibrator | None]],
     metric_names: list[str],
+    *,
+    split: ExperimentSplit = "all",
 ) -> pl.DataFrame:
-    """Fit and evaluate a set of calibrators on every (dataset, model) experiment in a CalArena benchmark.
+    """Fit and evaluate calibrators on selected experiments in a CalArena benchmark.
 
     Args:
         benchmark (Benchmark): Name of the CalArena benchmark to run against, e.g. "cv-binary".
@@ -63,6 +65,7 @@ def run_calibrators_on_benchmark(
             fresh, unfitted `Calibrator` instance (or `None`, meaning "no calibration" -- matching CalArena's
             `run_benchmark.py` convention for its `"Base-model"` entry).
         metric_names (list[str]): Metric names understood by `probmetrics.metrics.Metrics.from_names`.
+        split (ExperimentSplit): Experiments to evaluate. The default includes every experiment.
 
     Returns:
         pl.DataFrame: One row per (dataset, model) experiment, with `{name}_{metric}` columns for each entry in
@@ -70,7 +73,7 @@ def run_calibrators_on_benchmark(
             (so it can be directly joined against `expectation_isotonic_dev.calarena.results.fetch_published_results`).
     """
     metrics = Metrics.from_names(metric_names)
-    experiments_table = load_experiments_table(benchmark)
+    experiments_table = select_experiments(load_experiments_table(benchmark), benchmark, split)
 
     rows = []
     experiment_rows = experiments_table.iter_rows(named=True)
@@ -87,7 +90,7 @@ def run_calibrators_on_benchmark(
     return pl.DataFrame(rows)
 
 
-def validate_against_calarena(benchmark: Benchmark = "cv-binary") -> pl.DataFrame:
+def validate_against_calarena(benchmark: Benchmark = "cv-binary", *, split: ExperimentSplit = "all") -> pl.DataFrame:
     """Sanity-check the evaluation pipeline against CalArena's own published numbers, then compare EIR against them.
 
     Runs `"Base-model"` (no calibration) and `"Isotonic"` (`probmetrics.calibrators.SklearnCalibrator`) locally and
@@ -102,6 +105,7 @@ def validate_against_calarena(benchmark: Benchmark = "cv-binary") -> pl.DataFram
     Args:
         benchmark (Benchmark): Name of the CalArena benchmark to validate against. Defaults to "cv-binary", the
             smallest available benchmark.
+        split (ExperimentSplit): Experiments to evaluate. The default includes every experiment.
 
     Returns:
         pl.DataFrame: One row per (dataset, model) experiment, with locally computed `{name}_{metric}` columns for
@@ -121,7 +125,9 @@ def validate_against_calarena(benchmark: Benchmark = "cv-binary") -> pl.DataFram
     else:
         calibrators["EIR"] = lambda: EIRCalibrator(DevEIR())
 
-    results = run_calibrators_on_benchmark(benchmark, calibrators, metric_names)
+    results = run_calibrators_on_benchmark(benchmark, calibrators, metric_names, split=split)
+    if results.is_empty():
+        return results
 
     for published_name in ("Base-model", "Isotonic"):
         published = fetch_published_results(benchmark, published_name)
