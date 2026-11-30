@@ -6,6 +6,7 @@ Post-hoc calibration technique for binary classification.
 
 - [Tuning with GridSearchCV](docs/grid-search.md) covers scoring and convergence.
 - [Preconditioning](docs/preconditioning.md) describes the gradient-informed preconditioning design.
+- [CI test policy](docs/ci-tests.md) explains when tests run in CI.
 
 ## Dev dependencies
 
