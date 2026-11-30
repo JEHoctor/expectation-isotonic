@@ -403,12 +403,13 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self.n_draws_ = rounds
         self.converged_ = converged
         self.diagnostics_ = None
-        if kept_draws and increasing_result is not None and decreasing_result is not None:
+        if self.diagnostics:
             recorded = kept_draws[0] if len(kept_draws) == 1 else np.concatenate(kept_draws, axis=1)
+            # Both isotonic trials are computed whenever diagnostics are enabled.
             self.diagnostics_ = EIRDiagnostics(
                 draws=recorded,
-                increasing_isotonic=increasing_result,
-                decreasing_isotonic=decreasing_result,
+                increasing_isotonic=increasing_result,  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+                decreasing_isotonic=decreasing_result,  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                 increasing=self.increasing_,
                 initial_points=initial_points,
             )
