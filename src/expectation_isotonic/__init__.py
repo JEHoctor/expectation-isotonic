@@ -9,7 +9,6 @@ import numpy as np
 from scipy import interpolate
 from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin
 from sklearn.exceptions import ConvergenceWarning
-from sklearn.metrics import log_loss
 from sklearn.utils import check_array, check_consistent_length, check_random_state
 from sklearn.utils.validation import check_is_fitted
 
@@ -397,6 +396,9 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
     def _validate_y(self, y: np.ndarray) -> np.ndarray:
         y = check_array(y, input_name="y", dtype=np.float64, accept_sparse=False, ensure_2d=False)
+        if y.ndim != 1:
+            msg = "y must be a one-dimensional array"
+            raise ValueError(msg)
         y_min, y_max = float(np.min(y)), float(np.max(y))
         if y_min < 0.0 or y_max > 1.0:
             msg = (
@@ -499,7 +501,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
 
         Fractional targets, when enabled, contribute the expected Bernoulli log loss under the supplied target
         probability. Predictions are clipped to [eps, 1 - eps], with eps the float64 machine epsilon, before
-        taking logarithms. Higher scores are better.
+        taking logarithms. Higher scores are better. With out_of_bounds="nan", an out-of-bounds input gives a NaN score.
 
         Args:
             X (np.ndarray): Inputs to score.
@@ -511,18 +513,12 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             float: Negative weighted mean binary log loss.
 
         Raises:
-            ValueError: If targets or weights are invalid or if a prediction is non-finite.
+            ValueError: If targets or weights are invalid.
         """
         check_is_fitted(self, "f_")
         y = self._validate_y(y)
-        if y.ndim != 1:
-            msg = "y must be a one-dimensional array for scoring"
-            raise ValueError(msg)
         predictions = self.predict(X).astype(np.float64, copy=False)
         check_consistent_length(predictions, y, sample_weight)
-        if not np.all(np.isfinite(predictions)):
-            msg = "Cannot compute log loss for non-finite predictions"
-            raise ValueError(msg)
 
         weights = None
         if sample_weight is not None:
@@ -531,9 +527,6 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
                 msg = "sample_weight must be nonnegative and include at least one positive weight"
                 raise ValueError(msg)
             weights = weights / np.max(weights)
-
-        if np.all((y == 0) | (y == 1)):
-            return -float(log_loss(y, predictions, labels=[0, 1], sample_weight=weights))
 
         # sklearn's log_loss accepts class labels, not fractional Bernoulli targets.
         eps = np.finfo(np.float64).eps

@@ -41,6 +41,25 @@ def test_score_accepts_single_class_with_weights(label: float) -> None:
     assert model.score(X, y, sample_weight=weights) == pytest.approx(expected)
 
 
+def test_score_propagates_out_of_bounds_nan() -> None:
+    """The nan prediction policy also applies to scores."""
+    model = ExpectationIsotonicRegression(out_of_bounds="nan", random_state=0).fit(
+        np.array([0.0, 1.0]), np.array([0.0, 1.0])
+    )
+    assert np.isnan(model.score(np.array([2.0]), np.array([1.0])))
+
+
+def test_fit_and_score_reject_non_vector_targets() -> None:
+    """Training and scoring use the same one-dimensional target validation."""
+    X = np.array([0.0, 1.0])
+    model = ExpectationIsotonicRegression(random_state=0).fit(X, X)
+    y = X[:, None]
+    with pytest.raises(ValueError, match="y must be a one-dimensional array"):
+        model.score(X, y)
+    with pytest.raises(ValueError, match="y must be a one-dimensional array"):
+        model.fit(X, y)
+
+
 def test_grid_search_uses_log_loss_as_default_score() -> None:
     """GridSearchCV uses the estimator score when scoring is omitted."""
     X = np.linspace(0, 1, 8)
