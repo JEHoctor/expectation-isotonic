@@ -69,7 +69,7 @@ The fit pipeline in `ExpectationIsotonicRegression._build_y` is:
 5. **Sample** — `sampling/gibbs.py` uses even/odd index groups. Each parameter is drawn from its beta
    posterior truncated to its neighbors' current values via inverse CDF. Clipping keeps draws within the bounds
    even when `betainc` saturates to 0 or 1 (see `dev/tests/test_truncated_beta_numerics.py`).
-   With diagnostics enabled, the estimator retains draws, the isotonic fit, and every chain's starting curve
+   With diagnostics enabled, the estimator retains draws, both trial isotonic fits, the chosen direction, and every chain's starting curve
    in `diagnostics_`.
 6. **Terminate** — the estimator checks the termination strategy between batches. By default, `termination/fixed.py`
    requests 1,000 draws per chain in one batch. `FixedDrawCount(rounds=..., batch_size=...)` stops at the first
