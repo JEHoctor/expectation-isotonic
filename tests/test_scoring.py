@@ -60,6 +60,25 @@ def test_fit_and_score_reject_non_vector_targets() -> None:
         model.fit(X, y)
 
 
+@pytest.mark.parametrize("weights", [np.array([1.0, -1.0]), np.array([0.0, 0.0])])
+def test_fit_and_score_reject_invalid_weight_values(weights: np.ndarray) -> None:
+    """Both methods reject negative weights and require a positive weight."""
+    X = np.array([0.0, 1.0])
+    model = ExpectationIsotonicRegression(random_state=0).fit(X, X)
+    for method in (model.fit, model.score):
+        with pytest.raises(ValueError, match="sample_weight must be nonnegative and include at least one positive"):
+            method(X, X, sample_weight=weights)
+
+
+def test_fit_zero_weight_excludes_observation() -> None:
+    """Zero weights remain valid and exclude observations from fitting."""
+    X = np.array([0.0, 1.0, 2.0])
+    y = np.array([0.0, 1.0, 0.0])
+    weighted = ExpectationIsotonicRegression(random_state=0).fit(X, y, sample_weight=np.array([1.0, 0.0, 1.0]))
+    omitted = ExpectationIsotonicRegression(random_state=0).fit(X[[0, 2]], y[[0, 2]])
+    np.testing.assert_array_equal(weighted.predict(X), omitted.predict(X))
+
+
 def test_grid_search_uses_log_loss_as_default_score() -> None:
     """GridSearchCV uses the estimator score when scoring is omitted."""
     X = np.linspace(0, 1, 8)

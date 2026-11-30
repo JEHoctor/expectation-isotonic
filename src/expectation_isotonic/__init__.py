@@ -78,13 +78,16 @@ def _check_sample_weight(sample_weight: np.ndarray | float | None, X: np.ndarray
     if sample_weight is None:
         return np.ones(n_samples, dtype=dtype)
     if isinstance(sample_weight, float):
-        return np.full(n_samples, sample_weight, dtype=dtype)
+        sample_weight = np.full(n_samples, sample_weight, dtype=dtype)
 
     validated_sample_weight: np.ndarray = check_array(
         sample_weight, accept_sparse=False, ensure_2d=False, dtype=dtype.type, order="C", input_name="sample_weight"
     )
     if validated_sample_weight.ndim != 1 or validated_sample_weight.shape != (n_samples,):
         msg = f"sample_weight.shape == {validated_sample_weight.shape}, expected ({n_samples},)"
+        raise ValueError(msg)
+    if np.any(validated_sample_weight < 0) or not np.any(validated_sample_weight > 0):
+        msg = "sample_weight must be nonnegative and include at least one positive weight"
         raise ValueError(msg)
     return validated_sample_weight
 
@@ -422,8 +425,8 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             y (np.ndarray): Training target. Must lie in [0, 1]: an exact Bernoulli sample (0 or 1), a probabilistic
                 estimate of one, or a sample-weight-averaged mean of 0/1 samples (see _make_unique). Target values
                 between 0 and 1 are allowed only if allow_fractional_y is True.
-            sample_weight (np.ndarray | None, optional): Weights. If set to None, all weights are set to 1. Defaults
-                to None.
+            sample_weight (np.ndarray | None, optional): Nonnegative weights with at least one positive value.
+                If None, all weights are set to 1. Defaults to None.
 
         Returns:
             Self: Fitted model.
@@ -523,9 +526,6 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         weights = None
         if sample_weight is not None:
             weights = _check_sample_weight(sample_weight, predictions, dtype=np.dtype(np.float64))
-            if np.any(weights < 0) or not np.any(weights > 0):
-                msg = "sample_weight must be nonnegative and include at least one positive weight"
-                raise ValueError(msg)
             weights = weights / np.max(weights)
 
         # sklearn's log_loss accepts class labels, not fractional Bernoulli targets.
