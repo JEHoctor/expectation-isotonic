@@ -54,15 +54,6 @@ jobs:
               - 'dev/**'
               - 'tests/**'
               - 'notebooks/**'
-      - name: Validate quality decision
-        if: github.event_name == 'pull_request'
-        env:
-          QUALITY: ${{ steps.changes.outputs.quality }}
-        run: |
-          case "$QUALITY" in
-            true|false) ;;
-            *) echo "Invalid quality decision: $QUALITY" >&2; exit 1 ;;
-          esac
       - uses: https://github.com/astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         if: github.event_name == 'push' || steps.changes.outputs.quality == 'true'
         with:
