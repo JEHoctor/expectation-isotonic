@@ -9,6 +9,7 @@ import numpy as np
 from scipy import interpolate
 from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin
 from sklearn.exceptions import ConvergenceWarning
+from sklearn.metrics import log_loss
 from sklearn.utils import check_array, check_consistent_length, check_random_state
 from sklearn.utils.validation import check_is_fitted
 
@@ -531,6 +532,10 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
                 raise ValueError(msg)
             weights = weights / np.max(weights)
 
+        if np.all((y == 0) | (y == 1)):
+            return -float(log_loss(y, predictions, labels=[0, 1], sample_weight=weights))
+
+        # sklearn's log_loss accepts class labels, not fractional Bernoulli targets.
         eps = np.finfo(np.float64).eps
         p = np.clip(predictions, eps, 1 - eps)
         log_likelihood = y * np.log(p) + (1 - y) * np.log1p(-p)

@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from sklearn.metrics import log_loss
 from sklearn.model_selection import GridSearchCV
 
 from expectation_isotonic import ExpectationIsotonicRegression
@@ -27,6 +28,17 @@ def test_score_clips_boundary_probabilities(monkeypatch: pytest.MonkeyPatch) -> 
     model.fit(X, X)
     monkeypatch.setattr(model, "predict", lambda _: np.array([0.0, 1.0]))
     assert model.score(X, y) == pytest.approx(np.log(np.finfo(np.float64).eps))
+
+
+@pytest.mark.parametrize("label", [0.0, 1.0])
+def test_score_accepts_single_class_with_weights(label: float) -> None:
+    """A scoring fold can contain only one class, including with sample weights."""
+    X = np.linspace(0, 1, 4)
+    y = np.full(4, label)
+    weights = np.array([1.0, 2.0, 0.0, 3.0])
+    model = ExpectationIsotonicRegression(random_state=0).fit(X, np.array([0.0, 0.0, 1.0, 1.0]))
+    expected = -log_loss(y, model.predict(X), labels=[0, 1], sample_weight=weights)
+    assert model.score(X, y, sample_weight=weights) == pytest.approx(expected)
 
 
 def test_grid_search_uses_log_loss_as_default_score() -> None:

@@ -1,7 +1,11 @@
 # Expectation Isotonic Regression
 
-Post-hoc calibration technique for binary classification. See [Tuning with GridSearchCV](docs/grid-search.md)
-for a scoring and convergence example.
+Post-hoc calibration technique for binary classification.
+
+## Documentation
+
+- [Tuning with GridSearchCV](docs/grid-search.md) covers scoring and convergence.
+- [Preconditioning](docs/preconditioning.md) describes the gradient-informed preconditioning design.
 
 ## Dev dependencies
 
