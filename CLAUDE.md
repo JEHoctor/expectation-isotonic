@@ -52,7 +52,7 @@ against a CalArena benchmark.
   paired comments like `# type: ignore[...]  # ty: ignore[...]`.
 - `X`, `unique_X`, `X_cal`, `X_test` are whitelisted names (sklearn convention).
 
-## Architecture of the library (`src/expectation_isotonic/__init__.py`)
+## Architecture of the library (`src/expectation_isotonic/main.py`)
 
 The fit pipeline in `ExpectationIsotonicRegression._build_y` is:
 
