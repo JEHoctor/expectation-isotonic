@@ -26,6 +26,16 @@ class _IdentityInitialization(MCMCInitializationMethod):
         return np.repeat(isotonic_result.x[None, :], n, axis=0)
 
 
+class _RecordingInitialization(LinearPreconditioningInitialization):
+    def __init__(self) -> None:
+        super().__init__()
+        self.chain_counts: list[int] = []
+
+    def initialize(self, n: int, isotonic_result: IsotonicRegressionResult, rng: RandomState) -> np.ndarray:
+        self.chain_counts.append(n)
+        return super().initialize(n, isotonic_result, rng)
+
+
 # initialization_method values to check against the shared contract in test_initialization_method_produces_a_valid_gibbs_seed.
 # New methods (see docs/preconditioning.md) should be added here.
 PRECONDITIONING_METHODS_UNDER_TEST = {
@@ -57,19 +67,45 @@ def test_default_diagnostics_is_none(data: tuple[np.ndarray, np.ndarray]) -> Non
     assert model.diagnostics_ is None
 
 
-def test_default_chains_are_independent_of_diagnostics(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """Recording diagnostics leaves sampling and the fitted predictor unchanged."""
+@pytest.mark.parametrize("n_chains", [None, 3])
+def test_diagnostics_does_not_change_effective_chain_count(
+    data: tuple[np.ndarray, np.ndarray], n_chains: int | None
+) -> None:
+    """The initializer receives the same chain count with and without diagnostics."""
     X, y = data
-    default_model = ExpectationIsotonicRegression(random_state=0).fit(X, y)
-    explicit_model = ExpectationIsotonicRegression(diagnostics=True, random_state=0).fit(X, y)
-    assert default_model.n_chains == 5
+    initializer = _RecordingInitialization()
+    for diagnostics in (False, True):
+        model = ExpectationIsotonicRegression(
+            initialization_method=initializer,
+            diagnostics=diagnostics,
+            termination_method=FixedDrawCount(rounds=10, batch_size=10),
+            random_state=0,
+        )
+        if n_chains is not None:
+            model.set_params(n_chains=n_chains)
+        model.fit(X, y)
+    assert len(initializer.chain_counts) == 2
+    assert initializer.chain_counts[0] == initializer.chain_counts[1]
+    if n_chains is not None:
+        assert initializer.chain_counts[0] == n_chains
+
+
+def test_diagnostics_does_not_change_fitted_thresholds(data: tuple[np.ndarray, np.ndarray]) -> None:
+    """Recording diagnostics leaves the fitted predictor unchanged for the same seed."""
+    X, y = data
+    termination = FixedDrawCount(rounds=10, batch_size=10)
+    default_model = ExpectationIsotonicRegression(termination_method=termination, random_state=0).fit(X, y)
+    explicit_model = ExpectationIsotonicRegression(
+        diagnostics=True, termination_method=termination, random_state=0
+    ).fit(X, y)
     np.testing.assert_array_equal(default_model.y_thresholds_, explicit_model.y_thresholds_)
 
 
-def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
+def test_diagnostics_draw_shape_uses_explicit_chain_count(data: tuple[np.ndarray, np.ndarray]) -> None:
     """diagnostics=True should return draws shaped (n_chains, rounds, n_thresholds)."""
     X, y = data
     n_chains, rounds = 3, 50
+    assert n_chains != ExpectationIsotonicRegression().n_chains
     model = ExpectationIsotonicRegression(
         diagnostics=True,
         n_chains=n_chains,
@@ -78,16 +114,6 @@ def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
     ).fit(X, y)
     assert model.diagnostics_ is not None
     assert model.diagnostics_.draws.shape == (n_chains, rounds, len(model.X_thresholds_))
-
-
-def test_diagnostics_n_chains_defaults_to_five(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """The default chain count is 5."""
-    X, y = data
-    model = ExpectationIsotonicRegression(
-        diagnostics=True, termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0
-    ).fit(X, y)
-    assert model.diagnostics_ is not None
-    assert model.diagnostics_.draws.shape[0] == 5
 
 
 def test_diagnostics_includes_isotonic_result_and_initial_points(data: tuple[np.ndarray, np.ndarray]) -> None:
@@ -101,7 +127,7 @@ def test_diagnostics_includes_isotonic_result_and_initial_points(data: tuple[np.
     result = model.diagnostics_.isotonic_result
     assert result.x.shape == (n_thresholds,)
     assert result.log_loss * float(np.sum(result.weights)) == pytest.approx(result.total_log_loss)
-    assert model.diagnostics_.initial_points.shape == (5, n_thresholds)
+    assert model.diagnostics_.initial_points.shape == (model.n_chains, n_thresholds)
 
 
 @pytest.mark.parametrize("increasing", ["auto", True, False])
@@ -146,7 +172,7 @@ def test_initialization_method_produces_a_valid_gibbs_seed(
     assert model.diagnostics_ is not None
     initial_points = model.diagnostics_.initial_points
 
-    assert initial_points.shape == (5, len(model.diagnostics_.isotonic_result.x))
+    assert initial_points.shape == (model.n_chains, len(model.diagnostics_.isotonic_result.x))
     assert np.all((initial_points >= 0.0) & (initial_points <= 1.0))
     diffs = np.diff(initial_points)
     assert np.all(diffs >= 0) if model.increasing_ else np.all(diffs <= 0)
