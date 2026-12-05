@@ -61,7 +61,7 @@ jobs:
           enable-cache: true
       - name: Install the locked development workspace
         if: github.event_name == 'push' || steps.changes.outputs.quality == 'true'
-        run: uv sync --locked --all-packages --managed-python
+        run: uv sync --locked --all-packages --extra cpu --no-group interactive --managed-python
       - name: Lint with Ruff
         if: github.event_name == 'push' || steps.changes.outputs.quality == 'true'
         run: uv run --no-sync ruff check .

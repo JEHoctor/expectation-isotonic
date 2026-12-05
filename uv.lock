@@ -1,20 +1,39 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
-    "python_full_version >= '3.15' and sys_platform == 'win32'",
-    "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-    "python_full_version < '3.15' and sys_platform == 'win32'",
-    "python_full_version < '3.15' and sys_platform == 'emscripten'",
-    "python_full_version < '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version >= '3.15' and sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version >= '3.15' and sys_platform == 'win32' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version >= '3.15' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version >= '3.15' and sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version >= '3.15' and sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version < '3.15' and sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version < '3.15' and sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version < '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version < '3.15' and sys_platform == 'win32' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version < '3.15' and sys_platform == 'emscripten' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version < '3.15' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version < '3.15' and sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version < '3.15' and sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version < '3.15' and sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
+    "python_full_version < '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda'",
 ]
+conflicts = [[
+    { package = "expectation-isotonic-dev", extra = "cpu" },
+    { package = "expectation-isotonic-dev", extra = "cuda" },
+]]
 
 [manifest]
 members = [
     "expectation-isotonic",
     "expectation-isotonic-dev",
 ]
+excludes = [{ package = { name = "probmetrics" }, dependencies = ["xgboost"] }]
 
 [[package]]
 name = "absl-py"
@@ -322,7 +341,7 @@ dependencies = [
     { name = "packaging" },
     { name = "pillow" },
     { name = "pyyaml" },
-    { name = "tornado", marker = "sys_platform != 'emscripten'" },
+    { name = "tornado", marker = "sys_platform != 'emscripten' or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
     { name = "xyzservices" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/fc/cc/754521e919aab05982f126b7702c0a253341ef6b400beca22bc5b4bdcb72/bokeh-3.9.1.tar.gz", hash = "sha256:1463d3c84fba61a925ea6ace0b4d3d9c0160ca214f6851edbfed6dc27e172b60", size = 5749911, upload-time = "2026-06-04T18:04:42.932Z" }
@@ -413,7 +432,7 @@ name = "click"
 version = "8.4.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/76/d4/81420972a676e8ffea40450d8c8c92943e7218a78fe9b64359836cc9876b/click-8.4.2.tar.gz", hash = "sha256:9a6cea6e60b17ebe0a44c5cc636d94f09bd66142c1cd7d8b4cd731c4917a15f6", size = 338000, upload-time = "2026-06-24T17:45:15.148Z" }
 wheels = [
@@ -515,13 +534,15 @@ name = "cuda-bindings"
 version = "13.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuda-pathfinder" },
+    { name = "cuda-pathfinder", marker = "(python_full_version < '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b1/81/bff68ce829999c1e4209c761bbf903b1c06ec570416ddb25020864ad5907/cuda_bindings-13.3.1-cp314-cp314-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1ab2f74ed65bfef4163ba07a8db16f1085e0729291db12a2423aff84ee8278b8", size = 6013639, upload-time = "2026-05-29T23:12:03.509Z" },
     { url = "https://files.pythonhosted.org/packages/d4/e0/c8a1f0c8f9ffdea4f5fe6dbab89b326cef4d85caf489dad39e209da89416/cuda_bindings-13.3.1-cp314-cp314-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:efd4c814d311ec08c981f6dded1dbe7d4b371067ee4f6c14cccec4bde9590f80", size = 6534419, upload-time = "2026-05-29T23:12:05.633Z" },
+    { url = "https://files.pythonhosted.org/packages/48/45/2734be44dbc80ac082ec23a86b41c8294992dcb90033645ed1bc50aafe4c/cuda_bindings-13.3.1-cp314-cp314-win_amd64.whl", hash = "sha256:8de12ef60bf40756852cb62bbb40460609269f6ece522903d1cc93d73a3ececb", size = 5961055, upload-time = "2026-05-29T23:12:07.971Z" },
     { url = "https://files.pythonhosted.org/packages/52/b8/83b1f563925b290f2d11a01a77a84013ba56052fe3653a5bef3ccfbb43d6/cuda_bindings-13.3.1-cp314-cp314t-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:c3c772dfff49681541d59630c90f858e173ac926b9c593a2b7123f2a1043cc76", size = 5809771, upload-time = "2026-05-29T23:12:10.422Z" },
     { url = "https://files.pythonhosted.org/packages/12/20/e79b4bfe98f075195afb6343d41c498f9dbd2d161d7021d4d28bceb83581/cuda_bindings-13.3.1-cp314-cp314t-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:36febb7c1079d68a981dbbd8d5a67235b399802b82075c9388624719607e52b9", size = 6358584, upload-time = "2026-05-29T23:12:12.767Z" },
+    { url = "https://files.pythonhosted.org/packages/27/2a/b59bcac016ab9985d6b48a5d05b0d698461a159ca03ee11c4abd54da2ac4/cuda_bindings-13.3.1-cp314-cp314t-win_amd64.whl", hash = "sha256:61120b5e4f4a63f67efd7e7396914cb9ef871bb1f0021e990fb70277be240a4d", size = 6740329, upload-time = "2026-05-29T23:12:15.153Z" },
 ]
 
 [[package]]
@@ -534,51 +555,48 @@ wheels = [
 
 [[package]]
 name = "cuda-toolkit"
-version = "13.0.3.0"
+version = "13.2.2"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d1/c7/a79086a62c98befcdb8349656c6f114e2db3b8b2422f6e25c97a7f2a9a3c/cuda_toolkit-13.0.3.0-py2.py3-none-any.whl", hash = "sha256:d693caaa261214ddd7dbb60d68e71cbed884e68c2be7509778f3051da0b91c3f", size = 2512, upload-time = "2026-04-14T00:50:08.173Z" },
+    { url = "https://files.pythonhosted.org/packages/3d/62/854e4a141f5e87e5425513bad2a742a6260acfe06ef148001b5362148f31/cuda_toolkit-13.2.2-py2.py3-none-any.whl", hash = "sha256:d12edc1aad1356236a2ee10c0d794b1aff5d3e79bfeca54867c3bb8e5afd87b0", size = 2607, upload-time = "2026-07-16T10:13:01.07Z" },
 ]
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-cuda-nvrtc", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cublas", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cuda-runtime", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 cufft = [
-    { name = "nvidia-cufft", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cufft", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 cufile = [
-    { name = "nvidia-cufile", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cufile", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-]
-curand = [
-    { name = "nvidia-curand", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cuda-cupti", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 cusolver = [
-    { name = "nvidia-cublas", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-cusolver", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-cusparse", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cublas", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-cusolver", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
-    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cusparse", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 nvjitlink = [
-    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-nvtx", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (platform_machine == 'aarch64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (platform_machine == 'x86_64' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 
 [[package]]
@@ -671,6 +689,7 @@ wheels = [
 name = "expectation-isotonic"
 version = "0.1.0"
 source = { editable = "." }
+default-groups = ["dev", "interactive"]
 dependencies = [
     { name = "numpy" },
     { name = "scikit-learn" },
@@ -679,8 +698,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "ipython" },
-    { name = "ipywidgets" },
     { name = "microsoft-python-type-stubs" },
     { name = "mypy" },
     { name = "nbqa" },
@@ -689,6 +706,10 @@ dev = [
     { name = "ruff" },
     { name = "scipy-stubs" },
     { name = "ty" },
+]
+interactive = [
+    { name = "ipython" },
+    { name = "ipywidgets" },
 ]
 
 [package.metadata]
@@ -700,8 +721,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "ipython", specifier = ">=9.15.0" },
-    { name = "ipywidgets", specifier = ">=8.1.8" },
     { name = "microsoft-python-type-stubs", git = "https://github.com/microsoft/python-type-stubs.git" },
     { name = "mypy", specifier = ">=2.2.0" },
     { name = "nbqa", specifier = ">=1.9.1" },
@@ -710,6 +729,10 @@ dev = [
     { name = "ruff", specifier = ">=0.15.21" },
     { name = "scipy-stubs", specifier = ">=1.18.0.0" },
     { name = "ty", specifier = ">=0.0.58" },
+]
+interactive = [
+    { name = "ipython", specifier = ">=9.15.0" },
+    { name = "ipywidgets", specifier = ">=8.1.8" },
 ]
 
 [[package]]
@@ -732,6 +755,18 @@ dependencies = [
     { name = "scikit-posthocs" },
     { name = "seaborn" },
     { name = "tqdm" },
+]
+
+[package.optional-dependencies]
+cpu = [
+    { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "xgboost", marker = "(platform_machine != 'x86_64' and sys_platform == 'linux') or (platform_machine != 'x86_64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32')" },
+    { name = "xgboost-cpu", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'win32')" },
+]
+cuda = [
+    { name = "torch", version = "2.15.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" } },
+    { name = "xgboost" },
 ]
 
 [package.dev-dependencies]
@@ -758,8 +793,14 @@ requires-dist = [
     { name = "scikit-learn", specifier = ">=1.9.0" },
     { name = "scikit-posthocs", specifier = ">=0.14.0" },
     { name = "seaborn", specifier = ">=0.13.2" },
+    { name = "torch", marker = "extra == 'cpu'", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "expectation-isotonic-dev", extra = "cpu" } },
+    { name = "torch", marker = "extra == 'cuda'", index = "https://download.pytorch.org/whl/cu132", conflict = { package = "expectation-isotonic-dev", extra = "cuda" } },
     { name = "tqdm", specifier = ">=4.68.4" },
+    { name = "xgboost", marker = "(platform_machine != 'x86_64' and sys_platform == 'linux' and extra == 'cpu') or (platform_machine != 'x86_64' and sys_platform == 'win32' and extra == 'cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'cpu')" },
+    { name = "xgboost", marker = "extra == 'cuda'" },
+    { name = "xgboost-cpu", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'cpu') or (platform_machine == 'x86_64' and sys_platform == 'win32' and extra == 'cpu')" },
 ]
+provides-extras = ["cpu", "cuda"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1060,7 +1101,7 @@ dependencies = [
     { name = "click" },
     { name = "filelock" },
     { name = "fsspec" },
-    { name = "hf-xet", marker = "platform_machine == 'AMD64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'" },
+    { name = "hf-xet", marker = "platform_machine == 'AMD64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64' or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
     { name = "httpx" },
     { name = "packaging" },
     { name = "pyyaml" },
@@ -1095,14 +1136,14 @@ name = "ipython"
 version = "9.15.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
     { name = "decorator" },
     { name = "ipython-pygments-lexers" },
     { name = "jedi" },
     { name = "matplotlib-inline" },
-    { name = "pexpect", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "pexpect", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
     { name = "prompt-toolkit" },
-    { name = "psutil", marker = "sys_platform != 'cygwin' and sys_platform != 'emscripten'" },
+    { name = "psutil", marker = "(sys_platform != 'cygwin' and sys_platform != 'emscripten') or (sys_platform == 'cygwin' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'emscripten' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
     { name = "pygments" },
     { name = "stack-data" },
     { name = "traitlets" },
@@ -1350,7 +1391,11 @@ version = "0.6.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "scipy" },
-    { name = "torch" },
+    { name = "torch", version = "2.13.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" }, marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/02/1a/0d6d0269cf7327e31a2fe80b274d5bf5001dc4462acbef26240da6ac5dfe/linear_operator-0.6.1.tar.gz", hash = "sha256:3fba49a8080d16f822a5d870f462279cd6afbcf4ed670f4511b38fad96f61831", size = 181898, upload-time = "2026-02-27T23:43:18.716Z" }
 wheels = [
@@ -1560,7 +1605,7 @@ version = "2.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ast-serialize" },
-    { name = "librt", marker = "platform_python_implementation != 'PyPy'" },
+    { name = "librt", marker = "platform_python_implementation != 'PyPy' or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
     { name = "mypy-extensions" },
     { name = "pathspec" },
     { name = "typing-extensions" },
@@ -1630,7 +1675,11 @@ dependencies = [
     { name = "scikit-learn" },
     { name = "scipy" },
     { name = "tensorboard" },
-    { name = "torch" },
+    { name = "torch", version = "2.13.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" }, marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
     { name = "tqdm" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d8/6b/668f32d95fb9689d24c1936cc6f6cc566aa487d1c829dd057b2ed072649d/netcal-1.4.0.tar.gz", hash = "sha256:a32071d091c58aaf2d390383f7ef271c6ff1e66d06ef7e7be5b990dde683fa8f", size = 174796, upload-time = "2026-04-16T08:43:31.027Z" }
@@ -1711,109 +1760,119 @@ wheels = [
 
 [[package]]
 name = "nvidia-cublas"
-version = "13.1.1.3"
+version = "13.4.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cuda-nvrtc" },
+    { name = "nvidia-cuda-nvrtc", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a7/a1/0bd24ee8c8d03adac032fd2909426a00c88f8c57961b1277ded97f91119f/nvidia_cublas-13.1.1.3-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:b7a210458267ac818974c53038fbec2e969d5c99f305ab15c72522fa9f001dd5", size = 542848918, upload-time = "2026-04-08T18:46:22.985Z" },
-    { url = "https://files.pythonhosted.org/packages/3b/cd/154ca20c38269e05eff77c1464e6c1da89f50a6390b565e9d82e06bc11e1/nvidia_cublas-13.1.1.3-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:37936a16db8fe4ac1f065c2139360608a543a09275cb1a1af612e08cfa065436", size = 423138758, upload-time = "2026-04-08T18:46:58.655Z" },
+    { url = "https://files.pythonhosted.org/packages/d0/a0/5cd9d4b08a8320f7ca150ee0d66c97e98092922e338336cb4b62da7500c3/nvidia_cublas-13.4.1.3-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:4eb1472bf92b741e7cf24da7978dde251b58ddec2092d9f6a04f3623eb4e9a15", size = 513048232, upload-time = "2026-07-16T09:45:07.751Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/97/d483a41da34df5c88727c57319576967f6d7befba5028d70928d2999635e/nvidia_cublas-13.4.1.3-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:a5917cb642cfb07f4a0231ee16aec7e2e0357d8cb8b1b78a0c9c68dba3e6afc7", size = 404870805, upload-time = "2026-07-16T09:46:05.62Z" },
+    { url = "https://files.pythonhosted.org/packages/bc/0f/8982a363ab246d22876f3eb8baccce81f0da6304d39f86d63b67389c5457/nvidia_cublas-13.4.1.3-py3-none-win_amd64.whl", hash = "sha256:7e7f780caf07bde7b36b0d25bdad29e8ccbacfc4b75066907bdb601af1e6d4aa", size = 388920654, upload-time = "2026-07-16T10:05:36.737Z" },
+]
+
+[[package]]
+name = "nvidia-cuda-cccl"
+version = "13.3.5.0.6"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/81/dc/9a056ef9bd05c55ddaed3afce160702e4ce8303b9ec1b38066044c18dcd2/nvidia_cuda_cccl-13.3.5.0.6-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:6f30b8076b3e69951c459c94ae190bde51924b320076ebaec376d36848b4c76e", size = 4113650, upload-time = "2026-11-04T23:21:46.803Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/7e/4aa67cca14e0558b5a151a692f5ffe609930cdfc20d16c7a584de68424d4/nvidia_cuda_cccl-13.3.5.0.6-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:d5230098fa2df5021e1a00c0c4eee41797671a91119d31e892463e5ccf3ee326", size = 4113651, upload-time = "2026-11-04T23:21:54.262Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/36/cda28cc973cc31c710d83256cc5b225922a04e3a361fa1a19c166206f805/nvidia_cuda_cccl-13.3.5.0.6-py3-none-win_amd64.whl", hash = "sha256:6e1f96b71d582171cebd9ae1d7ffbfc726e112a0a41aef77b9ead500aad7e0a2", size = 4113630, upload-time = "2026-11-04T23:34:33.947Z" },
+    { url = "https://files.pythonhosted.org/packages/05/97/d71b6887711e37f19fbb22b624f412fcf226188b194cc1df5c48d6c61f2d/nvidia_cuda_cccl-13.3.5.0.6-py3-none-win_arm64.whl", hash = "sha256:a729999ca75633c6e2c7f48804fa982e00d75e5416284d010fadf82646c1d854", size = 4120910, upload-time = "2026-11-04T23:39:29.265Z" },
 ]
 
 [[package]]
 name = "nvidia-cuda-cupti"
-version = "13.0.85"
+version = "13.2.86"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2a/2a/80353b103fc20ce05ef51e928daed4b6015db4aaa9162ed0997090fe2250/nvidia_cuda_cupti-13.0.85-py3-none-manylinux_2_25_aarch64.whl", hash = "sha256:796bd679890ee55fb14a94629b698b6db54bcfd833d391d5e94017dd9d7d3151", size = 10310827, upload-time = "2025-09-04T08:26:42.012Z" },
-    { url = "https://files.pythonhosted.org/packages/33/6d/737d164b4837a9bbd202f5ae3078975f0525a55730fe871d8ed4e3b952b0/nvidia_cuda_cupti-13.0.85-py3-none-manylinux_2_25_x86_64.whl", hash = "sha256:4eb01c08e859bf924d222250d2e8f8b8ff6d3db4721288cf35d14252a4d933c8", size = 10715597, upload-time = "2025-09-04T08:26:51.312Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/ab/52414925ea803a5f86b994ae97d951e5943ed27a6f1da4a5c4ac09e308af/nvidia_cuda_cupti-13.2.86-py3-none-manylinux_2_25_aarch64.whl", hash = "sha256:d9a5c133f73fcb9013f3ada0da6fb54d4117618d81f3f5a0419417ea6ee829d4", size = 11760263, upload-time = "2026-07-16T09:35:34.643Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/76/a10d9fb5d9a0e46d5f95e5520bd1b2d8ad22a9c0a09d2f8c20c5ee842a96/nvidia_cuda_cupti-13.2.86-py3-none-manylinux_2_25_x86_64.whl", hash = "sha256:8fa29f15dd8336181f961764d9d95236fc6b931dd0c8fcf8cd70aab0c310b586", size = 11988600, upload-time = "2026-07-16T09:36:06.061Z" },
+    { url = "https://files.pythonhosted.org/packages/fd/7a/7dadeb6faa141c07e608d9ed1dcb355c97b11b42f61106e41937e10da643/nvidia_cuda_cupti-13.2.86-py3-none-win_amd64.whl", hash = "sha256:10837e2910753a7726c0243aa113e2bd65c0edee6f6f3e097db1757a8eac2c9e", size = 8175943, upload-time = "2026-07-16T10:00:42.314Z" },
 ]
 
 [[package]]
 name = "nvidia-cuda-nvrtc"
-version = "13.0.88"
+version = "13.2.86"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c3/68/483a78f5e8f31b08fb1bb671559968c0ca3a065ac7acabfc7cee55214fd6/nvidia_cuda_nvrtc-13.0.88-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl", hash = "sha256:ad9b6d2ead2435f11cbb6868809d2adeeee302e9bb94bcf0539c7a40d80e8575", size = 90215200, upload-time = "2025-09-04T08:28:44.204Z" },
-    { url = "https://files.pythonhosted.org/packages/b7/dc/6bb80850e0b7edd6588d560758f17e0550893a1feaf436807d64d2da040f/nvidia_cuda_nvrtc-13.0.88-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:d27f20a0ca67a4bb34268a5e951033496c5b74870b868bacd046b1b8e0c3267b", size = 43015449, upload-time = "2025-09-04T08:28:20.239Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/39/c58835ec8392a91b8d7bad83760eafc3085f64788b722ec2b44a27b3ca3e/nvidia_cuda_nvrtc-13.2.86-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl", hash = "sha256:8111c5130e967b78222ea2124145f8efe9ce201b752b2579a2513100a53be1c5", size = 47018468, upload-time = "2026-07-16T09:40:35.085Z" },
+    { url = "https://files.pythonhosted.org/packages/13/95/029e91026e1d378cba9fb2cdb62394bb15d06de7586bab73d76397df6b7f/nvidia_cuda_nvrtc-13.2.86-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:1e5d7b411a2eb83f5c71c98d58133a763fc9fa86a4241ee320c5c4782d9ad1fd", size = 44755454, upload-time = "2026-07-16T09:39:59.909Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/4e/2a19f2aa79ffc822c0d2be7c161fcac5a8b43aebd554c79ff982bb44071e/nvidia_cuda_nvrtc-13.2.86-py3-none-win_amd64.whl", hash = "sha256:bf070582c2d8b03f681cea8d34a9de900d808607deb813a826ecb3a585606f9a", size = 40818138, upload-time = "2026-07-16T10:02:27.876Z" },
 ]
 
 [[package]]
 name = "nvidia-cuda-runtime"
-version = "13.0.96"
+version = "13.2.86"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/87/4f/17d7b9b8e285199c58ce28e31b5c5bbaa4d8271af06a89b6405258245de2/nvidia_cuda_runtime-13.0.96-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:ef9bcbe90493a2b9d810e43d249adb3d02e98dd30200d86607d8d02687c43f55", size = 2261060, upload-time = "2025-10-09T08:55:15.78Z" },
-    { url = "https://files.pythonhosted.org/packages/2e/24/d1558f3b68b1d26e706813b1d10aa1d785e4698c425af8db8edc3dced472/nvidia_cuda_runtime-13.0.96-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:7f82250d7782aa23b6cfe765ecc7db554bd3c2870c43f3d1821f1d18aebf0548", size = 2243632, upload-time = "2025-10-09T08:55:36.117Z" },
+    { url = "https://files.pythonhosted.org/packages/89/d4/fa981071e3d9f29158ca16c69ee617831cd6df4dd47024149c16eec717f8/nvidia_cuda_runtime-13.2.86-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:37844957894bfdecf90243568d21a2cb251b66106915b71459a23c8e6ef2da69", size = 2341433, upload-time = "2026-07-16T09:33:00.116Z" },
+    { url = "https://files.pythonhosted.org/packages/70/c6/8f8c5e893d183082ea78f973aebc7ebc845ee219d68bddac73b0f62490fe/nvidia_cuda_runtime-13.2.86-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:3498247680dfddce31bad102af7e3e26fc795342a3cac64722bb0fa95e7f60f0", size = 2323576, upload-time = "2026-07-16T09:33:28.652Z" },
+    { url = "https://files.pythonhosted.org/packages/1f/7f/0849696e8ea074fd6c30864a235ab232683c71cb8e6a88186d48fc62120f/nvidia_cuda_runtime-13.2.86-py3-none-win_amd64.whl", hash = "sha256:b26f5dd86e67f0eb404ae679185e1c49fe546fa9a47b32dee31312f65ccfe764", size = 3154679, upload-time = "2026-07-16T10:00:09.778Z" },
 ]
 
 [[package]]
 name = "nvidia-cudnn-cu13"
-version = "9.20.0.48"
+version = "9.26.0.51"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas" },
+    { name = "nvidia-cublas", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/56/c5/83384d846b2fd17c44bd499b36c75a45ed4f095fbbb2252294e89cea5c5c/nvidia_cudnn_cu13-9.20.0.48-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:e31454ae00094b0c55319d9d15b6fa2fc50a9e1c0f5c8c80fb75258234e731e1", size = 444574296, upload-time = "2026-03-09T19:28:27.751Z" },
-    { url = "https://files.pythonhosted.org/packages/6e/5e/edb9c0ae051602c3ccaffe424256463636d639e27d7f302dde9975ef9e7a/nvidia_cudnn_cu13-9.20.0.48-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:0c45dd8eeb50b603f07995b1b300c62ffe6a1980482b82b3bcf94a4ca9d49304", size = 366173588, upload-time = "2026-03-09T19:29:34.474Z" },
+    { url = "https://files.pythonhosted.org/packages/c5/1c/01e1dd3dec6ffe0baaff7e722b8946d867353d05a01301f128f1730fde0b/nvidia_cudnn_cu13-9.26.0.51-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:8e5b4f5eccff721416f70ecf4353172fc4d5cdd8ca869fe6f983a4a5b0147b20", size = 595329497, upload-time = "2026-09-10T16:45:39.945Z" },
+    { url = "https://files.pythonhosted.org/packages/ac/1b/ea72dd62f26ce3e0a7870b85148b75a5987507629b712deebeb87f7cce9a/nvidia_cudnn_cu13-9.26.0.51-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:9c976d539786698c71d6bcdbe2053b7485fae062ff7e1215d2f2ff67b1a2149a", size = 519150073, upload-time = "2026-09-10T16:47:58.332Z" },
+    { url = "https://files.pythonhosted.org/packages/d6/1f/9c5d7ed254d7040192b4bb4eef669ba3ed66a3c4576c50f7d2385b255c8e/nvidia_cudnn_cu13-9.26.0.51-py3-none-win_amd64.whl", hash = "sha256:8e37a83d7dd7c2663afcae38b1c95c5e9e7c9754f313800da95ca81439fa37f9", size = 419603885, upload-time = "2026-09-10T16:51:07.436Z" },
 ]
 
 [[package]]
 name = "nvidia-cufft"
-version = "12.0.0.61"
+version = "12.2.0.57"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8b/ae/f417a75c0259e85c1d2f83ca4e960289a5f814ed0cea74d18c353d3e989d/nvidia_cufft-12.0.0.61-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:2708c852ef8cd89d1d2068bdbece0aa188813a0c934db3779b9b1faa8442e5f5", size = 214053554, upload-time = "2025-09-04T08:31:38.196Z" },
-    { url = "https://files.pythonhosted.org/packages/a8/2f/7b57e29836ea8714f81e9898409196f47d772d5ddedddf1592eadb8ab743/nvidia_cufft-12.0.0.61-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:6c44f692dce8fd5ffd3e3df134b6cdb9c2f72d99cf40b62c32dde45eea9ddad3", size = 214085489, upload-time = "2025-09-04T08:31:56.044Z" },
+    { url = "https://files.pythonhosted.org/packages/07/8d/f650e6d527f9d22b5ded906c000eaebb037721c06d4ecd906df62f300979/nvidia_cufft-12.2.0.57-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:1ed438568ae1088ba2c25789d10205d4104b8b140b7bd942e39a787947a0fb74", size = 218244742, upload-time = "2026-07-16T09:47:08.76Z" },
+    { url = "https://files.pythonhosted.org/packages/41/28/868ed0c6ade5e6a75b25166b3cf191f4a2ff58ad618c1e40befb776c97c5/nvidia_cufft-12.2.0.57-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:34da27fadf3979b0b042c43823f0530be8408b86df31ee0108e1ca0b621d4ef6", size = 218258101, upload-time = "2026-07-16T09:47:50.978Z" },
+    { url = "https://files.pythonhosted.org/packages/b2/48/4a943a66093ec0e9e077bf584462d35d9feed297a76078a78582841985f2/nvidia_cufft-12.2.0.57-py3-none-win_amd64.whl", hash = "sha256:89b78b2b60d6ca1fb7dab7d1a4af135d69d586d18a216ca84e51db5901cd41d0", size = 217463602, upload-time = "2026-07-16T10:06:13.575Z" },
 ]
 
 [[package]]
 name = "nvidia-cufile"
-version = "1.15.1.6"
+version = "1.17.1.22"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3f/70/4f193de89a48b71714e74602ee14d04e4019ad36a5a9f20c425776e72cd6/nvidia_cufile-1.15.1.6-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:08a3ecefae5a01c7f5117351c64f17c7c62efa5fffdbe24fc7d298da19cd0b44", size = 1223672, upload-time = "2025-09-04T08:32:22.779Z" },
-    { url = "https://files.pythonhosted.org/packages/ab/73/cc4a14c9813a8a0d509417cf5f4bdaba76e924d58beb9864f5a7baceefbf/nvidia_cufile-1.15.1.6-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:bdc0deedc61f548bddf7733bdc216456c2fdb101d020e1ab4b88d232d5e2f6d1", size = 1136992, upload-time = "2025-09-04T08:32:14.119Z" },
-]
-
-[[package]]
-name = "nvidia-curand"
-version = "10.4.0.35"
-source = { registry = "https://pypi.org/simple" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/1e/72/7c2ae24fb6b63a32e6ae5d241cc65263ea18d08802aaae087d9f013335a2/nvidia_curand-10.4.0.35-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:133df5a7509c3e292aaa2b477afd0194f06ce4ea24d714d616ff36439cee349a", size = 61962106, upload-time = "2025-08-04T10:21:41.128Z" },
-    { url = "https://files.pythonhosted.org/packages/a5/9f/be0a41ca4a4917abf5cb9ae0daff1a6060cc5de950aec0396de9f3b52bc5/nvidia_curand-10.4.0.35-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:1aee33a5da6e1db083fe2b90082def8915f30f3248d5896bcec36a579d941bfc", size = 59544258, upload-time = "2025-08-04T10:22:03.992Z" },
+    { url = "https://files.pythonhosted.org/packages/fe/fd/4b4157512a131a51e1514d40d0199b1c5b7b10c6856db274ff22e5fe15be/nvidia_cufile-1.17.1.22-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:bec33d7f1f12691dce330275246587569c2ed90b1ce43b0f94b3e1ce9268744b", size = 1226736, upload-time = "2026-04-13T09:52:40.142Z" },
+    { url = "https://files.pythonhosted.org/packages/23/c5/661a73a9042fc5f81cdd5fe6e89f4170b3b33f7962e709987e2b5e5f1381/nvidia_cufile-1.17.1.22-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:87feaf8c3ad20d3d03a01933181801ff6892bace5c8f0b1e4b48f319d3e62d36", size = 1387670, upload-time = "2026-04-13T09:52:57.783Z" },
 ]
 
 [[package]]
 name = "nvidia-cusolver"
-version = "12.0.4.66"
+version = "12.2.0.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas" },
-    { name = "nvidia-cusparse" },
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-cublas", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-cusparse", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c8/c3/b30c9e935fc01e3da443ec0116ed1b2a009bb867f5324d3f2d7e533e776b/nvidia_cusolver-12.0.4.66-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:02c2457eaa9e39de20f880f4bd8820e6a1cfb9f9a34f820eb12a155aa5bc92d2", size = 223467760, upload-time = "2025-09-04T08:33:04.222Z" },
-    { url = "https://files.pythonhosted.org/packages/5f/67/cba3777620cdacb99102da4042883709c41c709f4b6323c10781a9c3aa34/nvidia_cusolver-12.0.4.66-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:0a759da5dea5c0ea10fd307de75cdeb59e7ea4fcb8add0924859b944babf1112", size = 200941980, upload-time = "2025-09-04T08:33:22.767Z" },
+    { url = "https://files.pythonhosted.org/packages/60/df/9e6b603f1d64040ce3e076e9bce1b78e2d588d0aabc9783f351cecd861ab/nvidia_cusolver-12.2.0.11-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:8be097fca28de6be0990ab216ee9b804dd51077e1d1d83acf6c9850650bdc64d", size = 250383075, upload-time = "2026-07-16T09:50:16.355Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/a4/90f7ade9992190788658c3c285f196fdb9bcc3a5bb93a325c245121d22fd/nvidia_cusolver-12.2.0.11-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:fab5778f6769947389a1a6abc07e635576825a08c0ffc68c3ae7f1392c794b42", size = 227913465, upload-time = "2026-07-16T09:50:56.976Z" },
+    { url = "https://files.pythonhosted.org/packages/02/12/c5c52523ec7970b193837b79f4b892122c24dc5ee5a6b1fae26dae1a31ca/nvidia_cusolver-12.2.0.11-py3-none-win_amd64.whl", hash = "sha256:364511c9974ef1fcde2ca197caebfe0994ece2cb33bc27117eeb88b8cee5c46d", size = 217690140, upload-time = "2026-07-16T10:07:33.457Z" },
 ]
 
 [[package]]
 name = "nvidia-cusparse"
-version = "12.6.3.3"
+version = "12.7.10.12"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f8/94/5c26f33738ae35276672f12615a64bd008ed5be6d1ebcb23579285d960a9/nvidia_cusparse-12.6.3.3-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:80bcc4662f23f1054ee334a15c72b8940402975e0eab63178fc7e670aa59472c", size = 162155568, upload-time = "2025-09-04T08:33:42.864Z" },
-    { url = "https://files.pythonhosted.org/packages/fa/18/623c77619c31d62efd55302939756966f3ecc8d724a14dab2b75f1508850/nvidia_cusparse-12.6.3.3-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:2b3c89c88d01ee0e477cb7f82ef60a11a4bcd57b6b87c33f789350b59759360b", size = 145942937, upload-time = "2025-09-04T08:33:58.029Z" },
+    { url = "https://files.pythonhosted.org/packages/60/35/abbd278fb6d039fcfb5175efa10a21007a11878bec59920d84854b47d766/nvidia_cusparse-12.7.10.12-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:597eff2cd83e3ab1d1e3a0dce9c9c879d77cf64ec2659bfdb5af6a5d02e7aaa9", size = 169043093, upload-time = "2026-07-16T09:51:37.058Z" },
+    { url = "https://files.pythonhosted.org/packages/bc/46/3a9700cc13f30c9279af9a862363535c814fa27597199b21fd93cad66237/nvidia_cusparse-12.7.10.12-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:25907c75e4db1581685f06f61cc6cdecc04611765516a52373e0a18ebd69fa00", size = 150999307, upload-time = "2026-07-16T09:52:17.727Z" },
+    { url = "https://files.pythonhosted.org/packages/2c/28/355676e73dd07d1a41cc33904a8b4fbb22b6fe97662e5ec47c535fe7e9e3/nvidia_cusparse-12.7.10.12-py3-none-win_amd64.whl", hash = "sha256:6b1e82056a0865c5b4f5da6adbebb15244e9a2b8aeea0838a9cf725e16523c53", size = 149276551, upload-time = "2026-07-16T10:08:16.871Z" },
 ]
 
 [[package]]
@@ -1823,6 +1882,7 @@ source = { registry = "https://pypi.org/simple" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/46/e1/cdc1797eadf82d3a9a575a19b33fdc871a97edbec42c00b5b5e914f4aff4/nvidia_cusparselt_cu13-0.8.1-py3-none-manylinux2014_aarch64.whl", hash = "sha256:4dca476c50bf4780d46cd0bfbd82e2bc10a08e4fef7950917ce8d7578d22a23f", size = 221051344, upload-time = "2025-09-05T18:49:51.289Z" },
     { url = "https://files.pythonhosted.org/packages/34/7d/2661f2fb3ac4302f3a246f5fc030213ac60c1fe0bce84f9783dbd831dbb7/nvidia_cusparselt_cu13-0.8.1-py3-none-manylinux2014_x86_64.whl", hash = "sha256:786ce87568c303fadb5afcc7102d454cd3040d75f6f8626f5db460d1871f4dd0", size = 170148586, upload-time = "2025-09-05T18:50:50.248Z" },
+    { url = "https://files.pythonhosted.org/packages/31/83/f3647ce26916c94a6ca4ff1810623e2c405cff2dea6e78d29516b2514df9/nvidia_cusparselt_cu13-0.8.1-py3-none-win_amd64.whl", hash = "sha256:dccbd362f91a7b9024d1f55ee9f548ac065027ff15d8c8b0db889ab3a8f31215", size = 156885108, upload-time = "2025-09-05T18:51:35.958Z" },
 ]
 
 [[package]]
@@ -1836,11 +1896,11 @@ wheels = [
 
 [[package]]
 name = "nvidia-nccl-cu13"
-version = "2.29.7"
+version = "2.30.7"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/72/0d/daf50d44177ee0cbc7ff0a0c91eb5ff676c82be42f9a970bc7597f440c3a/nvidia_nccl_cu13-2.29.7-py3-none-manylinux_2_18_aarch64.whl", hash = "sha256:674a12383e3c38a1bcccae7d4f3633b37852230b6047883cb2f4c2d1b36d9bf5", size = 206014712, upload-time = "2026-03-03T05:34:20.843Z" },
-    { url = "https://files.pythonhosted.org/packages/67/f4/58e4e91b6919367c7aafb8e36fce9aad1a3047e536bf7e2fd560927d3a4c/nvidia_nccl_cu13-2.29.7-py3-none-manylinux_2_18_x86_64.whl", hash = "sha256:edd81538446786ec3b73972543e53bb43bcaf0bfc8ef76cb679fcc390ffe136d", size = 205976000, upload-time = "2026-03-03T05:36:24.472Z" },
+    { url = "https://files.pythonhosted.org/packages/d1/21/a73174c6157101bdf1ffc22b517f76ff0082613989dd9bc8f43e8034caac/nvidia_nccl_cu13-2.30.7-py3-none-manylinux_2_18_aarch64.whl", hash = "sha256:ca786ffa5a647c75d4d1f5cc72a6c4f537947e2ba8823d7c8aaf768e7a7b9f77", size = 215983881, upload-time = "2026-06-09T03:23:15.633Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/34/c500f90c7ae641b8e0f98965b36b8a7ac79cc8b296e8d251fe3eb592ee54/nvidia_nccl_cu13-2.30.7-py3-none-manylinux_2_18_x86_64.whl", hash = "sha256:cefa7fdb9710efd0f39c5f1be1d61ff6fc9a996c451265bd7fbdcf9455ed4b50", size = 215965170, upload-time = "2026-06-09T03:23:39.73Z" },
 ]
 
 [[package]]
@@ -1850,24 +1910,29 @@ source = { registry = "https://pypi.org/simple" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f0/ee/580ca6f29dcab0221db8706badca1bbbb084f1975c4d4e83329c3a7e31f0/nvidia_nvjitlink-13.3.33-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl", hash = "sha256:26a6de7fb4c8fdaa7703d3dad720d6d427ddfea5c48a528fd97c11733ad830e5", size = 40742423, upload-time = "2026-05-26T16:54:51.613Z" },
     { url = "https://files.pythonhosted.org/packages/69/30/45414e35ff2eee7db3da037e5707037ccf9d2b5218ffbdb055ea4d5aa98a/nvidia_nvjitlink-13.3.33-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:ce48b37dfeb3cb1eae4cf85adacb47d7a6539ea2272870c9a3628ce275c2037e", size = 39168635, upload-time = "2026-05-26T16:54:13.906Z" },
+    { url = "https://files.pythonhosted.org/packages/67/f2/ec9c05a108095828dfc58840978c627b3c313fdf2a567c6de9ffbbb46901/nvidia_nvjitlink-13.3.33-py3-none-win_amd64.whl", hash = "sha256:4297ee49639b4f2e07255a1d69b3acc7ab2d011bb892b403e91ac98368962e3b", size = 37766359, upload-time = "2026-05-26T17:11:28.96Z" },
 ]
 
 [[package]]
 name = "nvidia-nvshmem-cu13"
-version = "3.4.5"
+version = "3.7.2"
 source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "nvidia-cuda-cccl", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/dc/0f/05cc9c720236dcd2db9c1ab97fff629e96821be2e63103569da0c9b72f19/nvidia_nvshmem_cu13-3.4.5-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:6dc2a197f38e5d0376ad52cd1a2a3617d3cdc150fd5966f4aee9bcebb1d68fe9", size = 60215947, upload-time = "2025-09-06T00:32:20.022Z" },
-    { url = "https://files.pythonhosted.org/packages/3c/35/a9bf80a609e74e3b000fef598933235c908fcefcef9026042b8e6dfde2a9/nvidia_nvshmem_cu13-3.4.5-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:290f0a2ee94c9f3687a02502f3b9299a9f9fe826e6d0287ee18482e78d495b80", size = 60412546, upload-time = "2025-09-06T00:32:41.564Z" },
+    { url = "https://files.pythonhosted.org/packages/81/11/1767ef120299972822a43aceffbc81ac813aad2089d817e36e4e12aa4c9c/nvidia_nvshmem_cu13-3.7.2-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:0e748308b9e0a8a8d81859353f3e6c98fbe85a85f652a915a2ba60149a0bd124", size = 135174619, upload-time = "2026-07-17T19:24:15.404Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/4a/037dfbbafc96ad1828ef62326f27970cae2c0eb271cf5b8e6922f32a7427/nvidia_nvshmem_cu13-3.7.2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:b9a4f843c62b5dded8ad33fd6d220e007dcd39f06cee549292f5ba14ce4c235c", size = 135397797, upload-time = "2026-07-17T19:25:26.4Z" },
 ]
 
 [[package]]
 name = "nvidia-nvtx"
-version = "13.0.85"
+version = "13.2.86"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c2/f3/d86c845465a2723ad7e1e5c36dcd75ddb82898b3f53be47ebd429fb2fa5d/nvidia_nvtx-13.0.85-py3-none-manylinux1_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:4936d1d6780fbe68db454f5e72a42ff64d1fd6397df9f363ae786930fd5c1cd4", size = 148047, upload-time = "2025-09-04T08:29:01.761Z" },
-    { url = "https://files.pythonhosted.org/packages/a8/64/3708a90d1ebe202ffdeb7185f878a3c84d15c2b2c31858da2ce0583e2def/nvidia_nvtx-13.0.85-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:cb7780edb6b14107373c835bf8b72e7a178bac7367e23da7acb108f973f157a6", size = 148878, upload-time = "2025-09-04T08:28:53.627Z" },
+    { url = "https://files.pythonhosted.org/packages/49/ee/16bde09927e7ffacd50b117cd7d1dc764d145f03249fc41fdf6dfba3301f/nvidia_nvtx-13.2.86-py3-none-manylinux1_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:968ce72baee2a01791c7d3254000eac81f24677b0b91c62d21b449a1f309c245", size = 153463, upload-time = "2026-07-16T09:41:23.242Z" },
+    { url = "https://files.pythonhosted.org/packages/52/5f/74e2d29240de30a971d59ca20f4a3c4f2720cd49752809eeb4177d385c2c/nvidia_nvtx-13.2.86-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:1c6ae1be92fba569dd271f7b9b3056f99f5642726dc6c53d1b93ae4110c398fb", size = 154292, upload-time = "2026-07-16T09:40:53.791Z" },
+    { url = "https://files.pythonhosted.org/packages/df/b3/00239b7a93d2f44dabce1c2b5579d275e83678d6699727ec43de427523ac/nvidia_nvtx-13.2.86-py3-none-win_amd64.whl", hash = "sha256:7f3f430a87bb1e2db3371832d21a5c1efcf77bef7cacfd772fd71649e121cd58", size = 142533, upload-time = "2026-07-16T10:03:02.777Z" },
 ]
 
 [[package]]
@@ -1940,7 +2005,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
     { name = "python-dateutil" },
-    { name = "tzdata", marker = "sys_platform == 'emscripten' or sys_platform == 'win32'" },
+    { name = "tzdata", marker = "sys_platform == 'emscripten' or sys_platform == 'win32' or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/f8/87/4341c6252d1c47b08768c3d25ac487362bf403f0313ddae4a2a26c9b1b4c/pandas-3.0.3.tar.gz", hash = "sha256:696a4a00a2a2a35d4e5deb3fc946641b96c944f02230e4f76137fe35d806c4fc", size = 4651414, upload-time = "2026-05-11T18:54:29.21Z" }
 wheels = [
@@ -2018,7 +2083,7 @@ name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "ptyprocess" },
+    { name = "ptyprocess", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/92/cc564bf6381ff43ce1f4d06852fc19a2f11d180f23dc32d9588bee2f149d/pexpect-4.9.0.tar.gz", hash = "sha256:ee7d41123f3c9911050ea2c2dac107568dc43b2d3b0c7557a33212c398ead30f", size = 166450, upload-time = "2023-11-25T09:07:26.339Z" }
 wheels = [
@@ -2133,7 +2198,11 @@ dependencies = [
     { name = "numpy" },
     { name = "pytorch-minimize" },
     { name = "scikit-learn" },
-    { name = "torch" },
+    { name = "torch", version = "2.13.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" }, marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
     { name = "torchmetrics" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/15/c1/b946155dc5d1fdc38203396d45585e1e3fba56e053d9df3217b6e5aa703f/probmetrics-1.3.0.tar.gz", hash = "sha256:41dc6115101d9583cab880e458e2f6b75e7e1f0e367121a884504f5e0d0e2dcd", size = 55841, upload-time = "2026-05-27T16:10:45.653Z" }
@@ -2164,7 +2233,6 @@ extra = [
     { name = "splinecalib" },
     { name = "uncertainty-calibration" },
     { name = "venn-abers" },
-    { name = "xgboost" },
 ]
 
 [[package]]
@@ -2343,7 +2411,11 @@ dependencies = [
     { name = "numpy" },
     { name = "opt-einsum" },
     { name = "pyro-api" },
-    { name = "torch" },
+    { name = "torch", version = "2.13.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" }, marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
     { name = "tqdm" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/4c/2e/3bcba8688d58f8dc954cef6831c19d52b6017b035d783685d67cd99fa351/pyro_ppl-1.9.1.tar.gz", hash = "sha256:5e1596de276c038a3f77d2580a90d0a97126e0104900444a088eee620bb0d65e", size = 570861, upload-time = "2024-06-02T00:37:39.688Z" }
@@ -2356,7 +2428,7 @@ name = "pytest"
 version = "9.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -2400,7 +2472,11 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
     { name = "scipy" },
-    { name = "torch" },
+    { name = "torch", version = "2.13.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" }, marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/dd/80/cc2ecebca52d111ae19f34e2b615693cd62a5de13d5e85e86a41cea4b04c/pytorch_minimize-0.1.0.tar.gz", hash = "sha256:8586c2050c7a0ec0d34178c1bd40206a4f9402f63ff6628f42481d6d5f2200c2", size = 53586, upload-time = "2026-01-23T21:46:21.813Z" }
 wheels = [
@@ -2758,21 +2834,20 @@ wheels = [
 name = "torch"
 version = "2.13.0"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.15' and sys_platform == 'win32'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten'",
+    "python_full_version < '3.15' and sys_platform == 'win32'",
+    "python_full_version < '3.15' and sys_platform == 'emscripten'",
+]
 dependencies = [
-    { name = "cuda-bindings", marker = "python_full_version < '3.15' and sys_platform == 'linux'" },
-    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform == 'linux'" },
-    { name = "filelock" },
-    { name = "fsspec" },
-    { name = "jinja2" },
-    { name = "networkx" },
-    { name = "nvidia-cudnn-cu13", marker = "sys_platform == 'linux'" },
-    { name = "nvidia-cusparselt-cu13", marker = "sys_platform == 'linux'" },
-    { name = "nvidia-nccl-cu13", marker = "sys_platform == 'linux'" },
-    { name = "nvidia-nvshmem-cu13", marker = "sys_platform == 'linux'" },
-    { name = "setuptools" },
-    { name = "sympy" },
-    { name = "triton", marker = "python_full_version < '3.15' and sys_platform == 'linux'" },
-    { name = "typing-extensions" },
+    { name = "filelock", marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "fsspec", marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "jinja2", marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "networkx", marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "setuptools", marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "sympy", marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "typing-extensions", marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/36/76/6dcc7f0c07052102dd36f83cbc5800842a909c8c3fbf1a7f8a5844954de9/torch-2.13.0-cp314-cp314-macosx_14_0_arm64.whl", hash = "sha256:d849b390e07d8d333ce8ecaf91b273c656c598379a19c9acf1318a883f6b391c", size = 111227066, upload-time = "2026-07-08T16:03:33.6Z" },
@@ -2786,6 +2861,154 @@ wheels = [
 ]
 
 [[package]]
+name = "torch"
+version = "2.15.0"
+source = { registry = "https://download.pytorch.org/whl/cpu" }
+resolution-markers = [
+    "python_full_version >= '3.15' and sys_platform == 'darwin'",
+    "python_full_version < '3.15' and sys_platform == 'darwin'",
+]
+dependencies = [
+    { name = "filelock", marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "fsspec", marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "jinja2", marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "networkx", marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "setuptools", marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "sympy", marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "typing-extensions", marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+]
+wheels = [
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0-cp314-cp314-macosx_14_0_arm64.whl", hash = "sha256:0d2b2d9674fa0b9b3f50e83231aa6545a0b19e437a52f0af939a224faaa45515", upload-time = "2026-10-28T13:17:13Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0-cp314-cp314t-macosx_14_0_arm64.whl", hash = "sha256:628f54cb55a2363a5f14471a80c1b6efb63724449d2611ad2772fb5d4c42d19d", upload-time = "2026-10-28T13:17:20Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0-cp315-cp315-macosx_14_0_arm64.whl", hash = "sha256:06a686eb717cd3d1662363082820be45497318887c596d691af0af0c7649c8f0", upload-time = "2026-10-28T13:17:25Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0-cp315-cp315t-macosx_14_0_arm64.whl", hash = "sha256:02ac0b22211c1984e5dc002d2e57fdbc13d32116537ea6ae1a0c9d07cafce0c9", upload-time = "2026-10-28T13:17:32Z" },
+]
+
+[[package]]
+name = "torch"
+version = "2.15.0"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
+dependencies = [
+    { name = "cuda-bindings", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "filelock", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "fsspec", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "jinja2", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "networkx", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-cudnn-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-cusparselt-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-nccl-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-nvshmem-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "setuptools", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "sympy", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "triton", marker = "(python_full_version < '3.16' and sys_platform == 'linux' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "typing-extensions", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8a/04/ff26bb464e61f83e0176deca01e72fffa779190bbb476011e89c45791589/torch-2.15.0-cp314-cp314-macosx_14_0_arm64.whl", hash = "sha256:0d2b2d9674fa0b9b3f50e83231aa6545a0b19e437a52f0af939a224faaa45515", size = 138575002, upload-time = "2026-10-28T15:17:58.526Z" },
+    { url = "https://files.pythonhosted.org/packages/2b/ce/81dd3a77ea2ff436b3401b8237ff6b960f0a7bec4075cfb09948b3a41880/torch-2.15.0-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:59c3a521000ab76a11785276b3d56752e03ca2751658798a94c8f1032f93cf41", size = 483678906, upload-time = "2026-10-28T15:18:51.273Z" },
+    { url = "https://files.pythonhosted.org/packages/59/9b/e8e2f15272cf45fe00dd8a077a74ded59606a424f8ce754906b3fce04126/torch-2.15.0-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:1412c79b0338ea61fa31e74a59d74e412c56307e226d3c6e61ccd6d4613ffc3f", size = 539172352, upload-time = "2026-10-28T15:19:10.949Z" },
+    { url = "https://files.pythonhosted.org/packages/40/4e/e31abad54b00c940b33f8c6de724c7b1240fa6ba86acee3cbbf65a17a0f8/torch-2.15.0-cp314-cp314-win_amd64.whl", hash = "sha256:cf02d11e13819807389e172ecb8f400f6135969af860e2a9f677f67a011e6194", size = 126735321, upload-time = "2026-10-28T15:18:03.587Z" },
+    { url = "https://files.pythonhosted.org/packages/66/98/cad8d73df09e1517beeebd6090f00a0d1bdf762285a8082cf0f22a432e62/torch-2.15.0-cp314-cp314t-macosx_14_0_arm64.whl", hash = "sha256:628f54cb55a2363a5f14471a80c1b6efb63724449d2611ad2772fb5d4c42d19d", size = 138900111, upload-time = "2026-10-28T15:18:40.575Z" },
+    { url = "https://files.pythonhosted.org/packages/11/ff/6e4a6cb34ed2b112c7d3818a9249d99ca732e0de79ebff8a46d7ed762633/torch-2.15.0-cp314-cp314t-manylinux_2_28_aarch64.whl", hash = "sha256:2167ed5782ab62f41fb766b822ebea638c2ffcb72e8c3abdd3efc429bbe60a19", size = 483646483, upload-time = "2026-10-28T15:19:31.982Z" },
+    { url = "https://files.pythonhosted.org/packages/6b/a7/9f76446e61b1306d2281d24aa5907b8ebdc3e1bfc8d9252f0ebe67aad2e6/torch-2.15.0-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:d0862b725d86a2795ff331f519fd332451ff75f2e7cff561673d61c44cef7155", size = 539145346, upload-time = "2026-10-28T15:19:57.293Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/70/31911a8f46608a6c4fdc7744050a69168312984bed5ab7c8e18f4c9ad9d0/torch-2.15.0-cp314-cp314t-win_amd64.whl", hash = "sha256:4a906d0fa6dc9aa9a9b5f3b96437c8dfe661f855645b3f838c12fc5cf5cce562", size = 127025368, upload-time = "2026-10-28T15:19:00.808Z" },
+    { url = "https://files.pythonhosted.org/packages/99/34/c7ff06165cb09238e945aa2ae63b9186583a47a9880aacd349d37e521f08/torch-2.15.0-cp315-cp315-macosx_14_0_arm64.whl", hash = "sha256:06a686eb717cd3d1662363082820be45497318887c596d691af0af0c7649c8f0", size = 138573101, upload-time = "2026-10-28T15:19:21.942Z" },
+    { url = "https://files.pythonhosted.org/packages/af/e1/0bf3da42a8491c2917287da4b086480662c3c9affc856a5a992b38366339/torch-2.15.0-cp315-cp315-manylinux_2_28_aarch64.whl", hash = "sha256:eba5772cdce0f92a81d0f5c577ac571a4ee35e052ba7533c2d6dd860f0c5659f", size = 483684218, upload-time = "2026-10-28T15:20:13.353Z" },
+    { url = "https://files.pythonhosted.org/packages/5a/19/2cf22cae319810b3b488313c917ba7dd8566a4e849e0b8ed64599b414658/torch-2.15.0-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:fbf74b432a5c1cac0824af3d482ecc64a0a8187a3d58cc6733efe349697daac4", size = 539172220, upload-time = "2026-10-28T15:20:33.793Z" },
+    { url = "https://files.pythonhosted.org/packages/14/37/003c96b78f95a0dc25368c371452ed01ea9d9b63d59120b8e970c93381f6/torch-2.15.0-cp315-cp315-win_amd64.whl", hash = "sha256:04597a77bbcc7a1a01e7b9efce78d258b18a7f31bcb190f4ee00360bff75e7f6", size = 126735953, upload-time = "2026-10-28T15:19:41.917Z" },
+    { url = "https://files.pythonhosted.org/packages/8b/e6/1df516e9d3c0a551e118d21a2a6cbc7c47cdb4a09b7cc363ad8e696c4744/torch-2.15.0-cp315-cp315t-macosx_14_0_arm64.whl", hash = "sha256:02ac0b22211c1984e5dc002d2e57fdbc13d32116537ea6ae1a0c9d07cafce0c9", size = 138897802, upload-time = "2026-10-28T15:19:46.702Z" },
+    { url = "https://files.pythonhosted.org/packages/22/6a/6425a3e8e3c9b251c1a1994295eaa2fbbb7211255e2b55f26d3eebae31ae/torch-2.15.0-cp315-cp315t-manylinux_2_28_aarch64.whl", hash = "sha256:ed708117f2f0162dbbd958dbd2654c16c99ad4c8ac14ccc4617dc76f029b8a8d", size = 482878055, upload-time = "2026-10-28T15:20:49.213Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/a8/dec4f9c0e4c1c9403294a62d5647fc5e46d23348bbd25f8ff143e57364cd/torch-2.15.0-cp315-cp315t-manylinux_2_28_x86_64.whl", hash = "sha256:9024cbf347dce95759bcde1411ef59b7cdb9ef0a846f4f24f356a17f8cf16f7d", size = 538397035, upload-time = "2026-10-28T15:21:05.11Z" },
+    { url = "https://files.pythonhosted.org/packages/7b/64/1ad0107cec15706e4d972fcbfaa6b3da26734959109861a60902c922b50c/torch-2.15.0-cp315-cp315t-win_amd64.whl", hash = "sha256:c521a00891e92aba2f34717671c268acd0bde26444623efcceaeaf51c87b3b36", size = 127024483, upload-time = "2026-10-28T15:20:23.183Z" },
+]
+
+[[package]]
+name = "torch"
+version = "2.15.0+cpu"
+source = { registry = "https://download.pytorch.org/whl/cpu" }
+resolution-markers = [
+    "python_full_version >= '3.15' and sys_platform == 'win32'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.15' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.15' and sys_platform == 'win32'",
+    "python_full_version < '3.15' and sys_platform == 'emscripten'",
+    "python_full_version < '3.15' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
+dependencies = [
+    { name = "filelock", marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "fsspec", marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "jinja2", marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "networkx", marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "setuptools", marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "sympy", marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "typing-extensions", marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+]
+wheels = [
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp314-cp314-linux_s390x.whl", hash = "sha256:ef810702df4dd70fe1b8ebee9e7394c6491f779841571a71433829e44927eaa5", upload-time = "2026-10-28T13:19:19Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:01bdc7d291e3f6b5c03cf72d8a1718a5012d9fad5f380e67b563b0a76592055a", upload-time = "2026-10-28T13:19:25Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:f089c94912c955269a20e5fee6b6a371209b610849c9ece26e908a748d87a723", upload-time = "2026-10-28T13:19:32Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp314-cp314-win_amd64.whl", hash = "sha256:8c145170f1ad54edd1ef1da3c872a4a8ada202e24894893df4ed2fc75a8322af", upload-time = "2026-10-28T13:19:38Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp314-cp314t-linux_s390x.whl", hash = "sha256:7f8e2d696d12f965a5967bda4bc903decf6aa714b0b5ffb50e189733112a4dfd", upload-time = "2026-10-28T13:19:42Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp314-cp314t-manylinux_2_28_aarch64.whl", hash = "sha256:68e4595afffb1af18480b6ecb7217688c02a0f2a7b482c7a95b4896a3b38d49a", upload-time = "2026-10-28T13:19:48Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:17d66ae6f8a49d4dfca368b50b7dc15f7129175e80b4ae2832dfa0cce86d3159", upload-time = "2026-10-28T13:19:55Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp314-cp314t-win_amd64.whl", hash = "sha256:c556fb12f69e907386e98136d3be6fbcf4f3962ad018cf74fc6fe43d1c81a240", upload-time = "2026-10-28T13:20:02Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp315-cp315-manylinux_2_28_aarch64.whl", hash = "sha256:2cec97b29524b3352bb794321976da7cef2ecee171866499c5630c865396c0a2", upload-time = "2026-10-28T13:20:08Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:3552930ba3d358d3ff0b6fee19cb296e199767443c0c86be2a715471036d9233", upload-time = "2026-10-28T13:20:15Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp315-cp315-win_amd64.whl", hash = "sha256:5c21ee962b6f67821dac0bc882f5ee1539a4edeabe736284d2ff1d652e595ed1", upload-time = "2026-10-28T13:20:21Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp315-cp315t-manylinux_2_28_aarch64.whl", hash = "sha256:3fb23f534fdffdd3a178f8ef3327ab5fff833f291e5955be7edcaa7547a3f1fa", upload-time = "2026-10-28T13:20:26Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp315-cp315t-manylinux_2_28_x86_64.whl", hash = "sha256:92551daf5873fc6db15be48fe9644398f13143291c151ab6769f19e7c5ebd10c", upload-time = "2026-10-28T13:20:33Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp315-cp315t-win_amd64.whl", hash = "sha256:694b58039c3b1df7f5a890e97494728de849adb168a4617dd6024ca19eb8598e", upload-time = "2026-10-28T13:20:39Z" },
+]
+
+[[package]]
+name = "torch"
+version = "2.15.0+cu132"
+source = { registry = "https://download.pytorch.org/whl/cu132" }
+resolution-markers = [
+    "python_full_version >= '3.15' and sys_platform == 'win32'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.15' and sys_platform == 'win32'",
+    "python_full_version < '3.15' and sys_platform == 'emscripten'",
+    "python_full_version < '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
+dependencies = [
+    { name = "cuda-bindings", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (python_full_version >= '3.15' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "filelock", marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
+    { name = "fsspec", marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
+    { name = "jinja2", marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
+    { name = "networkx", marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
+    { name = "nvidia-cudnn-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-cusparselt-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-nccl-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "nvidia-nvshmem-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "setuptools", marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
+    { name = "sympy", marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
+    { name = "triton", marker = "(python_full_version < '3.16' and sys_platform == 'linux' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (python_full_version >= '3.16' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform != 'linux' and extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "typing-extensions", marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
+]
+wheels = [
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:0afcc52839d307e8196e5581dab40741cae10f0ef59d2dc0e3ec0cd57fb66a2b", upload-time = "2026-10-28T13:27:20Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:593e34d5a572e43a6ba5169e851c1eedb4aaab43f5338a257f0bfb30242a95fc", upload-time = "2026-10-28T13:27:43Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp314-cp314-win_amd64.whl", hash = "sha256:f070bea62298fa4964c365b0d8788754a2f50610ea5885f7a3d1d103bb8de64b", upload-time = "2026-10-28T13:28:36Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp314-cp314t-manylinux_2_28_aarch64.whl", hash = "sha256:77219314e3619eda23e419f1f3c2f1710ce88959966e1c670da27f29bb7e2cec", upload-time = "2026-10-28T13:29:36Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:d189677e52622e290cdee7621c5ef38879619ac97d64193b6a93fbb484f93da9", upload-time = "2026-10-28T13:29:58Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp314-cp314t-win_amd64.whl", hash = "sha256:b60517af7507441d89d1d8a1504cd56a2237d81943781090e133175930927604", upload-time = "2026-10-28T13:30:50Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp315-cp315-manylinux_2_28_aarch64.whl", hash = "sha256:dbbf14a00846979b1109284f268404dfcbadb2eb5073f9bf12e2260fee3df242", upload-time = "2026-10-28T13:31:53Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:31773ed8603cb16a5545b45b5d81a9836c7450a0d9b99b3d35dd1ac8005d5f99", upload-time = "2026-10-28T13:32:15Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp315-cp315-win_amd64.whl", hash = "sha256:b2742d796bff9fd69e3153955852af56d1c6b0ff75d24a47f710ac1dbc4a5b47", upload-time = "2026-10-28T13:33:09Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp315-cp315t-manylinux_2_28_aarch64.whl", hash = "sha256:dd560a547eba68c18dc0339974a5cb0bb283ded223fc1b20490aee707888f5d8", upload-time = "2026-10-28T13:34:12Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp315-cp315t-manylinux_2_28_x86_64.whl", hash = "sha256:10fcb607d314c1f8ffaacc435e9d181413727dd55cd29c0f7b5d443ae64781a6", upload-time = "2026-10-28T13:34:35Z" },
+    { url = "https://download-r2.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp315-cp315t-win_amd64.whl", hash = "sha256:8fe01d27cc3e2a26563efde5b99210b835b9c00d34e24e423dd1d90096976f7e", upload-time = "2026-10-28T13:35:28Z" },
+]
+
+[[package]]
 name = "torchmetrics"
 version = "1.9.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2793,7 +3016,11 @@ dependencies = [
     { name = "lightning-utilities" },
     { name = "numpy" },
     { name = "packaging" },
-    { name = "torch" },
+    { name = "torch", version = "2.13.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'emscripten' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (sys_platform == 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-24-expectation-isotonic-dev-cpu' and extra != 'extra-24-expectation-isotonic-dev-cuda') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-24-expectation-isotonic-dev-cpu') or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
+    { name = "torch", version = "2.15.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" }, marker = "extra == 'extra-24-expectation-isotonic-dev-cuda'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/81/34/39b8b749333db56c0585d7a11fa62a283c087bb1dfc897d69fb8cedbefb1/torchmetrics-1.9.0.tar.gz", hash = "sha256:a488609948600df52d3db4fcdab02e62aab2a85ef34da67037dc3e65b8512faa", size = 581765, upload-time = "2026-03-09T17:41:22.443Z" }
 wheels = [
@@ -2822,7 +3049,7 @@ name = "tqdm"
 version = "4.68.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-24-expectation-isotonic-dev-cpu' and extra == 'extra-24-expectation-isotonic-dev-cuda')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ae/5f/57ff8b434839e70dab45601284ea413e947a63799891b7553e5960a793a8/tqdm-4.68.4.tar.gz", hash = "sha256:19829c9673638f2a0b8617da4cdcb927e831cd88bcfcb6e78d42a4d1af131520", size = 792418, upload-time = "2026-07-07T09:58:18.369Z" }
 wheels = [
@@ -2840,13 +3067,15 @@ wheels = [
 
 [[package]]
 name = "triton"
-version = "3.7.1"
+version = "3.9.0"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/40/71/e01aa7ad573883ed9456f130226babdec70b005e098c4d6226a6238e761b/triton-3.7.1-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:fe4ea396a06171f1f1f58cbd39c70b09294398f7dd7c620939bab54ad6f934fa", size = 184705764, upload-time = "2026-06-17T20:03:59.064Z" },
-    { url = "https://files.pythonhosted.org/packages/a4/09/5683146fda6a2b569deb78ccfd8fbfea8bfe55f726b081c0a6bb18dd6f28/triton-3.7.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:2020153b08280415ec0da6607834e79166442147e78e144df06b508c75b186d2", size = 197729537, upload-time = "2026-06-17T19:53:35.516Z" },
-    { url = "https://files.pythonhosted.org/packages/e9/f8/448220c3092019f9fdfab39ec47985968181d67da34b44f6a7f6280a5cbb/triton-3.7.1-cp314-cp314t-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:c58e4c61f0c73b5dba3b5d19b4a7093c32f90dc18b2a7f121a7c16ccd31107b7", size = 184814760, upload-time = "2026-06-17T20:04:04.984Z" },
-    { url = "https://files.pythonhosted.org/packages/f0/ac/229b7d4589d2e5937310e72c6d46e89599d16a4a12b479ffa1499fee8eb8/triton-3.7.1-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:10ba85fa2cca4a2fbdeb36bf1cb082f2c252bda55bf9fccd74f65ec5bc647e68", size = 197824404, upload-time = "2026-06-17T19:53:42.772Z" },
+    { url = "https://files.pythonhosted.org/packages/c2/7f/79490a3e16cbda1817f00ad6d05694020f1decb1e063f96e83d1cfd2558d/triton-3.9.0-cp312-abi3-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:5542f4328472fd827dbb1ec43873364c2894682cc3f5d1c74a643762900e243e", size = 263270508, upload-time = "2026-10-27T18:39:01.187Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/c9/af85b25e0d98bd921a7646ad1db1c8746250ee04b8f1595982d29b6283cf/triton-3.9.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:5e52ab4e2f1d64f0ac494c9aa723697b793f81a91c4cae4c36608ca0bc4267bf", size = 285674620, upload-time = "2026-10-27T18:28:11.992Z" },
+    { url = "https://files.pythonhosted.org/packages/7c/56/21c542b570326950db7799145b706fef79a1c6da7e5975c278bb946d3854/triton-3.9.0-cp314-cp314t-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:8d0b97b333d919e86d06a6b3c8656c27eecaf14f74c1eb64d210234603268ba2", size = 263460848, upload-time = "2026-10-27T18:39:15.547Z" },
+    { url = "https://files.pythonhosted.org/packages/26/f5/cdcfdc92a47b3df01759a5172f1fa505aad2b23625ba689fa5883d3ac36e/triton-3.9.0-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:eab30be40d412e947f3b74b20f50e4f8e07dd11439e7ddc6bd6184cabda2be79", size = 285881516, upload-time = "2026-10-27T18:28:23.251Z" },
+    { url = "https://files.pythonhosted.org/packages/63/78/b0e44de35533e5b179ab75a70aad01b5ae012b15ec566064a29c818813e0/triton-3.9.0-cp315-cp315t-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:990d43d967bbcc90f973fc17ad9cd7352e67940f41b31d94afd53b9867a3c1a1", size = 263467108, upload-time = "2026-10-27T18:39:28.236Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/bb/931550491793a10fef98a305701a1459129edaaf9146820c529509cdcf74/triton-3.9.0-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:bac2ed42a2b7aa232aeec57c2f7b0d88b61a74a29b3bf358f4cec6b20be356f6", size = 285878775, upload-time = "2026-10-27T18:28:33.737Z" },
 ]
 
 [[package]]
@@ -3053,6 +3282,22 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/47/3a/a0adcd1ee28f525bd5c9dc3ebe78a7599bf97c22866d6449f967b829e338/xgboost-3.3.0-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:624a83aeb1e7ba081719795db179f4ce6fff12e79de05cd9baf15ee48fd22f0e", size = 98180629, upload-time = "2026-06-17T21:24:00.804Z" },
     { url = "https://files.pythonhosted.org/packages/47/1f/8b3e578cfd8e3bcdb4374e2bbe0b40b4e5320accb5cbdcf535ecc512eb5c/xgboost-3.3.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:f59edaf28eccd1c519788607c72ed907ee6cedfa933d706620bc1612d24b354e", size = 98716607, upload-time = "2026-06-17T21:26:21.058Z" },
     { url = "https://files.pythonhosted.org/packages/07/6b/087fd5d28fdbb90d385c50ee9308a820241b82feebdf42e72e19a48e4b32/xgboost-3.3.0-py3-none-win_amd64.whl", hash = "sha256:b06057f6a018fc04e6b3e0c15568ca636b8151a5b5f333478e500fcaf4fc7594", size = 69522696, upload-time = "2026-06-17T21:20:53.707Z" },
+]
+
+[[package]]
+name = "xgboost-cpu"
+version = "3.4.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", marker = "sys_platform != 'darwin' and sys_platform != 'emscripten'" },
+    { name = "scipy", marker = "sys_platform != 'darwin' and sys_platform != 'emscripten'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/99/98/c35e165aff81e43b43411662219764abbd246adae2547d360b23194cf75f/xgboost_cpu-3.4.1.tar.gz", hash = "sha256:ee0b249eaa962837cdc4e67adfec54567bfe7386337f3c3a3ce5d68909492e81", size = 1232193, upload-time = "2026-08-15T08:38:40.845Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5d/bc/3662cad8486e26547600aed7a333c95b1c930af927f45eff0f41e68d034f/xgboost_cpu-3.4.1-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:47b81860b18056f9425b34fe2905343bc7ee0118122ae09cf2e31c305ed49877", size = 5386310, upload-time = "2026-08-15T08:35:07.687Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/aa/80fab64b1a7b0a89e3bf657edcd4a802fad6026a7586d4e0eaec3b6a40d3/xgboost_cpu-3.4.1-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:1f16331f5c6beb2b40fbd4bf2834333062d93c9eb38b76186a5c206841dc1809", size = 5796137, upload-time = "2026-08-15T08:36:53.585Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/0c/fa38470b4036c4650f3a12cb911913768fdda97f9d59e1c85a854aa10acb/xgboost_cpu-3.4.1-py3-none-win_amd64.whl", hash = "sha256:ceb0f7c786511e1876df6ca83a6f837a3187159bde51d8dcc5cdf5e2de76e366", size = 2163579, upload-time = "2026-08-15T08:37:34.89Z" },
+    { url = "https://files.pythonhosted.org/packages/df/f6/e821f4ee40454a058dc5f3903648cc4f7fadef23ed237cb2337de7345791/xgboost_cpu-3.4.1-py3-none-win_arm64.whl", hash = "sha256:24347f435ba6e9919c9102684f8b353bf43d9951184ef0e71b148673ed14306d", size = 2094432, upload-time = "2026-08-15T08:38:11.681Z" },
 ]
 
 [[package]]

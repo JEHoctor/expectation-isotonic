@@ -10,8 +10,7 @@ Post-hoc calibration technique for binary classification.
 
 ## Dev dependencies
 
-When installing the development workspace (such as with the provided `just sync` command, which runs
-`uv sync --all-packages`), you will need a C/C++ compiler and the `Python.h` header file matching the version of Python
+When installing the development workspace with `just sync`, you will need a C/C++ compiler and the `Python.h` header file matching the version of Python
 in this repo (currently 3.14, but see `.python-version`, which is authoritative).
 This is because the dev workspace requires `probmetrics[extra]`, which requires `splinecalib`, which only ships as an
 sdist with a C/C++ build step.
@@ -26,9 +25,17 @@ Ubuntu:
 sudo apt-get install build-essential python3.14-dev
 ```
 
-The dev package also depends indirectly on PyTorch. You can cause `uv` to replace the PyTorch package with the version
-with the right backend by running this after installing the venv:
+The workbench uses PyTorch and XGBoost. Install the workspace with:
 
 ```bash
-uv pip install --torch-backend=auto --reinstall torch
+just sync
 ```
+
+This selects CUDA 13.2 when `nvidia-smi` reports a compatible driver, and CPU otherwise. Detection is a convenience and cannot verify GPU architecture or runtime access. Override it if necessary:
+
+```bash
+just sync cpu
+just sync cuda
+```
+
+The CPU choice uses CPU-only Torch and, on supported platforms, `xgboost-cpu`; the CUDA choice uses CUDA Torch and GPU-capable XGBoost. CI explicitly selects the CPU choice. After syncing, the `just` check and test recipes use the existing environment without changing the selected backend. When running tools directly, use `uv run --no-sync` to preserve it. Run `just sync` again when dependencies change.
