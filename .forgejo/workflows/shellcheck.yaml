@@ -19,10 +19,8 @@ jobs:
       image: data.forgejo.org/oci/node:24-bookworm@sha256:49f7adaf9f1574bc45c20ea317139b39a59d7e758d0e93745e112fd85cb42623
     steps:
       - uses: https://code.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Install ShellCheck
-        run: apt-get update && apt-get install -y --no-install-recommends shellcheck
       - name: Check shell scripts
-        run: find scripts -type f -name '*.sh' -exec shellcheck {} +
+        uses: https://github.com/ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38 # 2.0.0
+        with:
+          scandir: ./scripts
+          version: v0.11.0
