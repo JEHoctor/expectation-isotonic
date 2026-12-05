@@ -71,7 +71,7 @@ def test_default_diagnostics_is_none(data: tuple[np.ndarray, np.ndarray]) -> Non
 def test_diagnostics_does_not_change_effective_chain_count(
     data: tuple[np.ndarray, np.ndarray],
     n_chains: int | None,
-    short_termination: FixedDrawCount,
+    ten_rounds: FixedDrawCount,
 ) -> None:
     """The initializer receives the same chain count with and without diagnostics."""
     X, y = data
@@ -80,7 +80,7 @@ def test_diagnostics_does_not_change_effective_chain_count(
         model = ExpectationIsotonicRegression(
             initialization_method=initializer,
             diagnostics=diagnostics,
-            termination_method=short_termination,
+            termination_method=ten_rounds,
             random_state=0,
         )
         if n_chains is not None:
@@ -93,11 +93,11 @@ def test_diagnostics_does_not_change_effective_chain_count(
 
 
 def test_diagnostics_does_not_change_fitted_thresholds(
-    data: tuple[np.ndarray, np.ndarray], short_termination: FixedDrawCount
+    data: tuple[np.ndarray, np.ndarray], ten_rounds: FixedDrawCount
 ) -> None:
     """Recording diagnostics leaves the fitted predictor unchanged for the same seed."""
     X, y = data
-    termination = short_termination
+    termination = ten_rounds
     default_model = ExpectationIsotonicRegression(termination_method=termination, random_state=0).fit(X, y)
     explicit_model = ExpectationIsotonicRegression(
         diagnostics=True, termination_method=termination, random_state=0
@@ -121,13 +121,11 @@ def test_diagnostics_draw_shape_uses_explicit_chain_count(data: tuple[np.ndarray
 
 
 def test_diagnostics_includes_isotonic_result_and_initial_points(
-    data: tuple[np.ndarray, np.ndarray], short_termination: FixedDrawCount
+    data: tuple[np.ndarray, np.ndarray], ten_rounds: FixedDrawCount
 ) -> None:
     """diagnostics=True should also record the isotonic solution and its preconditioned form."""
     X, y = data
-    model = ExpectationIsotonicRegression(diagnostics=True, termination_method=short_termination, random_state=0).fit(
-        X, y
-    )
+    model = ExpectationIsotonicRegression(diagnostics=True, termination_method=ten_rounds, random_state=0).fit(X, y)
     n_thresholds = len(model.X_thresholds_)
     assert model.diagnostics_ is not None
     result = model.diagnostics_.isotonic_result
@@ -253,7 +251,7 @@ def test_increasing_auto_matches_explicit_direction(data: tuple[np.ndarray, np.n
 @pytest.mark.parametrize("y", [np.array([-0.5, 0.3, 0.5, 0.7, 0.9]), np.array([0.1, 0.3, 0.5, 0.7, 1.5])])
 @pytest.mark.parametrize("allow_fractional_y", [True, False, None])
 def test_fit_rejects_y_outside_unit_interval(
-    y: np.ndarray, allow_fractional_y: bool | None, short_termination: FixedDrawCount
+    y: np.ndarray, allow_fractional_y: bool | None, ten_rounds: FixedDrawCount
 ) -> None:
     """Out-of-[0, 1] y should raise a clear ValueError from up-front validation in fit().
 
@@ -268,10 +266,10 @@ def test_fit_rejects_y_outside_unit_interval(
     X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
 
     if allow_fractional_y is None:
-        model = ExpectationIsotonicRegression(termination_method=short_termination, n_chains=1, random_state=0)
+        model = ExpectationIsotonicRegression(termination_method=ten_rounds, n_chains=1, random_state=0)
     else:
         model = ExpectationIsotonicRegression(
-            termination_method=short_termination,
+            termination_method=ten_rounds,
             n_chains=1,
             random_state=0,
             allow_fractional_y=allow_fractional_y,
@@ -287,13 +285,13 @@ def test_allow_fractional_y_defaults_to_false() -> None:
     assert model.allow_fractional_y is False
 
 
-def test_allow_fractional_y_false_accepts_exact_binary_labels(short_termination: FixedDrawCount) -> None:
+def test_allow_fractional_y_false_accepts_exact_binary_labels(ten_rounds: FixedDrawCount) -> None:
     """allow_fractional_y=False should still accept exact 0/1 labels, just not values strictly between them."""
     X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
     y = np.array([0.0, 0.0, 1.0, 1.0, 1.0])
 
     model = ExpectationIsotonicRegression(
-        termination_method=short_termination,
+        termination_method=ten_rounds,
         n_chains=1,
         random_state=0,
         allow_fractional_y=False,
@@ -302,7 +300,7 @@ def test_allow_fractional_y_false_accepts_exact_binary_labels(short_termination:
     assert np.all(np.isfinite(model.y_thresholds_))
 
 
-def test_allow_fractional_y_false_rejects_fractional_labels(short_termination: FixedDrawCount) -> None:
+def test_allow_fractional_y_false_rejects_fractional_labels(ten_rounds: FixedDrawCount) -> None:
     """allow_fractional_y=False should raise a clear ValueError for y strictly between 0 and 1.
 
     The default False value for allow_fractional_y helps catch unintentional target values in the most common use case
@@ -313,7 +311,7 @@ def test_allow_fractional_y_false_rejects_fractional_labels(short_termination: F
     y = np.array([0.0, 0.3, 0.5, 0.7, 1.0])
 
     model = ExpectationIsotonicRegression(
-        termination_method=short_termination,
+        termination_method=ten_rounds,
         n_chains=1,
         random_state=0,
         allow_fractional_y=False,
@@ -323,7 +321,7 @@ def test_allow_fractional_y_false_rejects_fractional_labels(short_termination: F
         model.fit(X, y)
 
 
-def test_allow_fractional_y_true_accepts_fractional_labels(short_termination: FixedDrawCount) -> None:
+def test_allow_fractional_y_true_accepts_fractional_labels(ten_rounds: FixedDrawCount) -> None:
     """Fit should accept probabilistic/averaged y in (0, 1) when allow_fractional_y=True.
 
     This test also covers the case where increasing="auto", triggering trial isotonic regressions and log loss
@@ -335,7 +333,7 @@ def test_allow_fractional_y_true_accepts_fractional_labels(short_termination: Fi
     y = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
 
     model = ExpectationIsotonicRegression(
-        termination_method=short_termination,
+        termination_method=ten_rounds,
         n_chains=1,
         random_state=0,
         allow_fractional_y=True,
@@ -446,12 +444,10 @@ def test_linear_initialization_accepts_integer_strength(strength: int) -> None:
     assert LinearPreconditioningInitialization(strength=strength).strength == strength
 
 
-def test_set_params_is_validated_at_fit_time(
-    data: tuple[np.ndarray, np.ndarray], short_termination: FixedDrawCount
-) -> None:
+def test_set_params_is_validated_at_fit_time(data: tuple[np.ndarray, np.ndarray], ten_rounds: FixedDrawCount) -> None:
     """Validation must run in fit, not __init__, so that a bad value introduced by set_params is still caught."""
     X, y = data
-    model = ExpectationIsotonicRegression(termination_method=short_termination, random_state=0)
+    model = ExpectationIsotonicRegression(termination_method=ten_rounds, random_state=0)
     model.set_params(n_chains=0)
 
     with pytest.raises(ValueError, match="n_chains"):

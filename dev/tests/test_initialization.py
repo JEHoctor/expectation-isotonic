@@ -38,7 +38,7 @@ class _IdentityInitialization(MCMCInitializationMethod):
 
 def test_fit_with_initialization_methods_returns_one_model_per_method(
     data: tuple[np.ndarray, np.ndarray],
-    short_termination: FixedDrawCount,
+    ten_rounds: FixedDrawCount,
 ) -> None:
     """Every entry in methods should produce a fitted DevEIR under the same key."""
     X, y = data
@@ -46,7 +46,7 @@ def test_fit_with_initialization_methods_returns_one_model_per_method(
         X,
         y,
         {"linear": LinearPreconditioningInitialization(), "identity": _IdentityInitialization()},
-        termination_method=short_termination,
+        termination_method=ten_rounds,
         random_state=0,
     )
 
@@ -57,7 +57,7 @@ def test_fit_with_initialization_methods_returns_one_model_per_method(
 
 
 def test_fit_with_initialization_methods_uses_shared_random_state(
-    data: tuple[np.ndarray, np.ndarray], short_termination: FixedDrawCount
+    data: tuple[np.ndarray, np.ndarray], ten_rounds: FixedDrawCount
 ) -> None:
     """Two methods that don't actually change initialization should produce identical chains given the same seed."""
     X, y = data
@@ -65,7 +65,7 @@ def test_fit_with_initialization_methods_uses_shared_random_state(
         X,
         y,
         {"linear_a": LinearPreconditioningInitialization(), "linear_b": LinearPreconditioningInitialization()},
-        termination_method=short_termination,
+        termination_method=ten_rounds,
         random_state=0,
     )
 
