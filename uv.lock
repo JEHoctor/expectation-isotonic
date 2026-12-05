@@ -698,7 +698,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "ipython" },
     { name = "microsoft-python-type-stubs" },
     { name = "mypy" },
     { name = "nbqa" },
@@ -709,6 +708,7 @@ dev = [
     { name = "ty" },
 ]
 interactive = [
+    { name = "ipython" },
     { name = "ipywidgets" },
 ]
 
@@ -721,7 +721,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "ipython", specifier = ">=9.15.0" },
     { name = "microsoft-python-type-stubs", git = "https://github.com/microsoft/python-type-stubs.git" },
     { name = "mypy", specifier = ">=2.2.0" },
     { name = "nbqa", specifier = ">=1.9.1" },
@@ -731,7 +730,10 @@ dev = [
     { name = "scipy-stubs", specifier = ">=1.18.0.0" },
     { name = "ty", specifier = ">=0.0.58" },
 ]
-interactive = [{ name = "ipywidgets", specifier = ">=8.1.8" }]
+interactive = [
+    { name = "ipython", specifier = ">=9.15.0" },
+    { name = "ipywidgets", specifier = ">=8.1.8" },
+]
 
 [[package]]
 name = "expectation-isotonic-dev"
