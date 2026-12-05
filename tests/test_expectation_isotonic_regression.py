@@ -26,6 +26,8 @@ class _IdentityInitialization(MCMCInitializationMethod):
         return np.repeat(isotonic_result.x[None, :], n, axis=0)
 
 
+# Composition avoids the frozen, slotted dataclass subclass bug in Python < 3.14.5:
+# https://github.com/python/cpython/issues/105936
 class _RecordingInitialization(MCMCInitializationMethod):
     def __init__(self) -> None:
         self.delegate = LinearPreconditioningInitialization()
