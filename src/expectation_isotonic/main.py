@@ -241,7 +241,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
                 Defaults to linear preconditioning.
             mcmc_sampler_method (MCMCSamplerMethod): Generate posterior draws. Defaults to even/odd Gibbs sampling.
             termination_method (MCMCTerminationMethod): Decide when to stop. Defaults to 1,000 draws per chain.
-            n_chains (int | Literal["auto"]): Number of chains. "auto" uses five with diagnostics and one otherwise.
+            n_chains (int): Positive number of chains, independent of diagnostics. Defaults to 5.
             max_draws (int): Positive draw budget per chain, checked after each full batch. Defaults to 1,000,000.
             on_nonconvergence (Literal["raise", "warn"]): Raise MCMCConvergenceError or emit ConvergenceWarning
                 after fitting if the termination checker rejects the last allowed batch. Defaults to "raise".
