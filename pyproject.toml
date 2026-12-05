@@ -25,7 +25,12 @@ dev = [
     "ty>=0.0.58",
 ]
 
-interactive = ["ipython>=9.15.0", "ipywidgets>=8.1.8"]
+interactive = [
+    "ipykernel>=7.4.0",
+    "ipython>=9.15.0",
+    "ipywidgets>=8.1.8",
+    "nbformat>=5.11.1",
+]
 
 [tool.uv]
 default-groups = ["dev", "interactive"]
