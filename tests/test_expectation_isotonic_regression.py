@@ -26,14 +26,14 @@ class _IdentityInitialization(MCMCInitializationMethod):
         return np.repeat(isotonic_result.x[None, :], n, axis=0)
 
 
-class _RecordingInitialization(LinearPreconditioningInitialization):
+class _RecordingInitialization(MCMCInitializationMethod):
     def __init__(self) -> None:
-        super().__init__()
+        self.delegate = LinearPreconditioningInitialization()
         self.chain_counts: list[int] = []
 
     def initialize(self, n: int, isotonic_result: IsotonicRegressionResult, rng: RandomState) -> np.ndarray:
         self.chain_counts.append(n)
-        return super().initialize(n, isotonic_result, rng)
+        return self.delegate.initialize(n, isotonic_result, rng)
 
 
 # initialization_method values to check against the shared contract in test_initialization_method_produces_a_valid_gibbs_seed.
