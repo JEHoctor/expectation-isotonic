@@ -10,13 +10,13 @@ import numpy as np
 import pytest
 
 from expectation_isotonic.initialization import LinearPreconditioningInitialization, MCMCInitializationMethod
-from expectation_isotonic.termination import FixedDrawCount
 from expectation_isotonic_dev.initialization import fit_with_initialization_methods
 
 if TYPE_CHECKING:
     from numpy.random import RandomState
 
     from expectation_isotonic.isotonic import IsotonicRegressionResult
+    from expectation_isotonic.termination import FixedDrawCount
 
 
 @pytest.fixture
@@ -38,6 +38,7 @@ class _IdentityInitialization(MCMCInitializationMethod):
 
 def test_fit_with_initialization_methods_returns_one_model_per_method(
     data: tuple[np.ndarray, np.ndarray],
+    ten_rounds: FixedDrawCount,
 ) -> None:
     """Every entry in methods should produce a fitted DevEIR under the same key."""
     X, y = data
@@ -45,7 +46,7 @@ def test_fit_with_initialization_methods_returns_one_model_per_method(
         X,
         y,
         {"linear": LinearPreconditioningInitialization(), "identity": _IdentityInitialization()},
-        termination_method=FixedDrawCount(rounds=10, batch_size=10),
+        termination_method=ten_rounds,
         random_state=0,
     )
 
@@ -55,14 +56,16 @@ def test_fit_with_initialization_methods_returns_one_model_per_method(
         assert np.all(np.isfinite(model.y_thresholds_))
 
 
-def test_fit_with_initialization_methods_uses_shared_random_state(data: tuple[np.ndarray, np.ndarray]) -> None:
+def test_fit_with_initialization_methods_uses_shared_random_state(
+    data: tuple[np.ndarray, np.ndarray], ten_rounds: FixedDrawCount
+) -> None:
     """Two methods that don't actually change initialization should produce identical chains given the same seed."""
     X, y = data
     models = fit_with_initialization_methods(
         X,
         y,
         {"linear_a": LinearPreconditioningInitialization(), "linear_b": LinearPreconditioningInitialization()},
-        termination_method=FixedDrawCount(rounds=10, batch_size=10),
+        termination_method=ten_rounds,
         random_state=0,
     )
 

@@ -26,6 +26,16 @@ class _IdentityInitialization(MCMCInitializationMethod):
         return np.repeat(isotonic_result.x[None, :], n, axis=0)
 
 
+class _RecordingInitialization(LinearPreconditioningInitialization):
+    def __init__(self) -> None:
+        super().__init__()
+        self.chain_counts: list[int] = []
+
+    def initialize(self, n: int, isotonic_result: IsotonicRegressionResult, rng: RandomState) -> np.ndarray:
+        self.chain_counts.append(n)
+        return super().initialize(n, isotonic_result, rng)
+
+
 # initialization_method values to check against the shared contract in test_initialization_method_produces_a_valid_gibbs_seed.
 # New methods (see docs/preconditioning.md) should be added here.
 PRECONDITIONING_METHODS_UNDER_TEST = {
@@ -57,18 +67,48 @@ def test_default_diagnostics_is_none(data: tuple[np.ndarray, np.ndarray]) -> Non
     assert model.diagnostics_ is None
 
 
-def test_default_n_chains_auto_matches_explicit_single_chain(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """n_chains="auto" with the default diagnostics=False should behave like the explicit n_chains=1."""
+@pytest.mark.parametrize("n_chains", [None, 3])
+def test_diagnostics_does_not_change_effective_chain_count(
+    data: tuple[np.ndarray, np.ndarray],
+    n_chains: int | None,
+    ten_rounds: FixedDrawCount,
+) -> None:
+    """The initializer receives the same chain count with and without diagnostics."""
     X, y = data
-    default_model = ExpectationIsotonicRegression(random_state=0).fit(X, y)
-    explicit_model = ExpectationIsotonicRegression(n_chains=1, random_state=0).fit(X, y)
+    initializer = _RecordingInitialization()
+    for diagnostics in (False, True):
+        model = ExpectationIsotonicRegression(
+            initialization_method=initializer,
+            diagnostics=diagnostics,
+            termination_method=ten_rounds,
+            random_state=0,
+        )
+        if n_chains is not None:
+            model.set_params(n_chains=n_chains)
+        model.fit(X, y)
+    assert len(initializer.chain_counts) == 2
+    assert initializer.chain_counts[0] == initializer.chain_counts[1]
+    if n_chains is not None:
+        assert initializer.chain_counts[0] == n_chains
+
+
+def test_diagnostics_does_not_change_fitted_thresholds(
+    data: tuple[np.ndarray, np.ndarray], ten_rounds: FixedDrawCount
+) -> None:
+    """Recording diagnostics leaves the fitted predictor unchanged for the same seed."""
+    X, y = data
+    default_model = ExpectationIsotonicRegression(termination_method=ten_rounds, random_state=0).fit(X, y)
+    explicit_model = ExpectationIsotonicRegression(diagnostics=True, termination_method=ten_rounds, random_state=0).fit(
+        X, y
+    )
     np.testing.assert_array_equal(default_model.y_thresholds_, explicit_model.y_thresholds_)
 
 
-def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
+def test_diagnostics_draw_shape_uses_explicit_chain_count(data: tuple[np.ndarray, np.ndarray]) -> None:
     """diagnostics=True should return draws shaped (n_chains, rounds, n_thresholds)."""
     X, y = data
     n_chains, rounds = 3, 50
+    assert n_chains != ExpectationIsotonicRegression().n_chains
     model = ExpectationIsotonicRegression(
         diagnostics=True,
         n_chains=n_chains,
@@ -79,28 +119,18 @@ def test_array_diagnostics_shape(data: tuple[np.ndarray, np.ndarray]) -> None:
     assert model.diagnostics_.draws.shape == (n_chains, rounds, len(model.X_thresholds_))
 
 
-def test_diagnostics_auto_n_chains_defaults_to_five(data: tuple[np.ndarray, np.ndarray]) -> None:
-    """n_chains="auto" should resolve to 5 chains once diagnostics are requested."""
-    X, y = data
-    model = ExpectationIsotonicRegression(
-        diagnostics=True, termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0
-    ).fit(X, y)
-    assert model.diagnostics_ is not None
-    assert model.diagnostics_.draws.shape[0] == 5
-
-
-def test_diagnostics_includes_isotonic_result_and_initial_points(data: tuple[np.ndarray, np.ndarray]) -> None:
+def test_diagnostics_includes_isotonic_result_and_initial_points(
+    data: tuple[np.ndarray, np.ndarray], ten_rounds: FixedDrawCount
+) -> None:
     """diagnostics=True should also record the isotonic solution and its preconditioned form."""
     X, y = data
-    model = ExpectationIsotonicRegression(
-        diagnostics=True, termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0
-    ).fit(X, y)
+    model = ExpectationIsotonicRegression(diagnostics=True, termination_method=ten_rounds, random_state=0).fit(X, y)
     n_thresholds = len(model.X_thresholds_)
     assert model.diagnostics_ is not None
     result = model.diagnostics_.isotonic_result
     assert result.x.shape == (n_thresholds,)
     assert result.log_loss * float(np.sum(result.weights)) == pytest.approx(result.total_log_loss)
-    assert model.diagnostics_.initial_points.shape == (5, n_thresholds)
+    assert model.diagnostics_.initial_points.shape == (model.n_chains, n_thresholds)
 
 
 @pytest.mark.parametrize("increasing", ["auto", True, False])
@@ -145,7 +175,7 @@ def test_initialization_method_produces_a_valid_gibbs_seed(
     assert model.diagnostics_ is not None
     initial_points = model.diagnostics_.initial_points
 
-    assert initial_points.shape == (5, len(model.diagnostics_.isotonic_result.x))
+    assert initial_points.shape == (model.n_chains, len(model.diagnostics_.isotonic_result.x))
     assert np.all((initial_points >= 0.0) & (initial_points <= 1.0))
     diffs = np.diff(initial_points)
     assert np.all(diffs >= 0) if model.increasing_ else np.all(diffs <= 0)
@@ -219,7 +249,9 @@ def test_increasing_auto_matches_explicit_direction(data: tuple[np.ndarray, np.n
 
 @pytest.mark.parametrize("y", [np.array([-0.5, 0.3, 0.5, 0.7, 0.9]), np.array([0.1, 0.3, 0.5, 0.7, 1.5])])
 @pytest.mark.parametrize("allow_fractional_y", [True, False, None])
-def test_fit_rejects_y_outside_unit_interval(y: np.ndarray, allow_fractional_y: bool | None) -> None:
+def test_fit_rejects_y_outside_unit_interval(
+    y: np.ndarray, allow_fractional_y: bool | None, ten_rounds: FixedDrawCount
+) -> None:
     """Out-of-[0, 1] y should raise a clear ValueError from up-front validation in fit().
 
     Without up-front validation, this fails deep inside Gibbs sampling (or silently produces a bogus fit) once
@@ -233,12 +265,10 @@ def test_fit_rejects_y_outside_unit_interval(y: np.ndarray, allow_fractional_y: 
     X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
 
     if allow_fractional_y is None:
-        model = ExpectationIsotonicRegression(
-            termination_method=FixedDrawCount(rounds=10, batch_size=10), n_chains=1, random_state=0
-        )
+        model = ExpectationIsotonicRegression(termination_method=ten_rounds, n_chains=1, random_state=0)
     else:
         model = ExpectationIsotonicRegression(
-            termination_method=FixedDrawCount(rounds=10, batch_size=10),
+            termination_method=ten_rounds,
             n_chains=1,
             random_state=0,
             allow_fractional_y=allow_fractional_y,
@@ -254,13 +284,13 @@ def test_allow_fractional_y_defaults_to_false() -> None:
     assert model.allow_fractional_y is False
 
 
-def test_allow_fractional_y_false_accepts_exact_binary_labels() -> None:
+def test_allow_fractional_y_false_accepts_exact_binary_labels(ten_rounds: FixedDrawCount) -> None:
     """allow_fractional_y=False should still accept exact 0/1 labels, just not values strictly between them."""
     X = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
     y = np.array([0.0, 0.0, 1.0, 1.0, 1.0])
 
     model = ExpectationIsotonicRegression(
-        termination_method=FixedDrawCount(rounds=10, batch_size=10),
+        termination_method=ten_rounds,
         n_chains=1,
         random_state=0,
         allow_fractional_y=False,
@@ -269,7 +299,7 @@ def test_allow_fractional_y_false_accepts_exact_binary_labels() -> None:
     assert np.all(np.isfinite(model.y_thresholds_))
 
 
-def test_allow_fractional_y_false_rejects_fractional_labels() -> None:
+def test_allow_fractional_y_false_rejects_fractional_labels(ten_rounds: FixedDrawCount) -> None:
     """allow_fractional_y=False should raise a clear ValueError for y strictly between 0 and 1.
 
     The default False value for allow_fractional_y helps catch unintentional target values in the most common use case
@@ -280,7 +310,7 @@ def test_allow_fractional_y_false_rejects_fractional_labels() -> None:
     y = np.array([0.0, 0.3, 0.5, 0.7, 1.0])
 
     model = ExpectationIsotonicRegression(
-        termination_method=FixedDrawCount(rounds=10, batch_size=10),
+        termination_method=ten_rounds,
         n_chains=1,
         random_state=0,
         allow_fractional_y=False,
@@ -290,7 +320,7 @@ def test_allow_fractional_y_false_rejects_fractional_labels() -> None:
         model.fit(X, y)
 
 
-def test_allow_fractional_y_true_accepts_fractional_labels() -> None:
+def test_allow_fractional_y_true_accepts_fractional_labels(ten_rounds: FixedDrawCount) -> None:
     """Fit should accept probabilistic/averaged y in (0, 1) when allow_fractional_y=True.
 
     This test also covers the case where increasing="auto", triggering trial isotonic regressions and log loss
@@ -302,7 +332,7 @@ def test_allow_fractional_y_true_accepts_fractional_labels() -> None:
     y = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
 
     model = ExpectationIsotonicRegression(
-        termination_method=FixedDrawCount(rounds=10, batch_size=10),
+        termination_method=ten_rounds,
         n_chains=1,
         random_state=0,
         allow_fractional_y=True,
@@ -382,6 +412,7 @@ INVALID_PARAMS: list[tuple[dict[str, Any], str]] = [
     ({"on_nonconvergence": "ignore"}, "on_nonconvergence"),
     ({"n_chains": 0}, "n_chains"),
     ({"n_chains": "many"}, "n_chains"),
+    ({"n_chains": "auto"}, "n_chains"),
     ({"diagnostics": "yes"}, "diagnostics"),
     ({"increasing": "maybe"}, "increasing"),
     ({"allow_fractional_y": 1}, "allow_fractional_y"),
@@ -412,10 +443,10 @@ def test_linear_initialization_accepts_integer_strength(strength: int) -> None:
     assert LinearPreconditioningInitialization(strength=strength).strength == strength
 
 
-def test_set_params_is_validated_at_fit_time(data: tuple[np.ndarray, np.ndarray]) -> None:
+def test_set_params_is_validated_at_fit_time(data: tuple[np.ndarray, np.ndarray], ten_rounds: FixedDrawCount) -> None:
     """Validation must run in fit, not __init__, so that a bad value introduced by set_params is still caught."""
     X, y = data
-    model = ExpectationIsotonicRegression(termination_method=FixedDrawCount(rounds=10, batch_size=10), random_state=0)
+    model = ExpectationIsotonicRegression(termination_method=ten_rounds, random_state=0)
     model.set_params(n_chains=0)
 
     with pytest.raises(ValueError, match="n_chains"):

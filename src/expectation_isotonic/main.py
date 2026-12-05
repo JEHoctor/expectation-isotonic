@@ -225,7 +225,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         initialization_method: MCMCInitializationMethod = DEFAULT_INITIALIZATION_METHOD,
         mcmc_sampler_method: MCMCSamplerMethod = DEFAULT_MCMC_SAMPLER_METHOD,
         termination_method: MCMCTerminationMethod = DEFAULT_TERMINATION_METHOD,
-        n_chains: int | Literal["auto"] = "auto",
+        n_chains: int = 5,
         max_draws: int = 1_000_000,
         on_nonconvergence: Literal["raise", "warn"] = "raise",
         diagnostics: bool = False,
@@ -241,7 +241,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
                 Defaults to linear preconditioning.
             mcmc_sampler_method (MCMCSamplerMethod): Generate posterior draws. Defaults to even/odd Gibbs sampling.
             termination_method (MCMCTerminationMethod): Decide when to stop. Defaults to 1,000 draws per chain.
-            n_chains (int | Literal["auto"]): Number of chains. "auto" uses five with diagnostics and one otherwise.
+            n_chains (int): Positive number of chains. Defaults to 5.
             max_draws (int): Positive draw budget per chain, checked after each full batch. Defaults to 1,000,000.
             on_nonconvergence (Literal["raise", "warn"]): Raise MCMCConvergenceError or emit ConvergenceWarning
                 after fitting if the termination checker rejects the last allowed batch. Defaults to "raise".
@@ -301,8 +301,8 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
                 raise InvalidParameterError(msg)
 
         n_chains = self.n_chains
-        if n_chains != "auto" and (isinstance(n_chains, bool) or not isinstance(n_chains, Integral) or n_chains < 1):
-            msg = f'n_chains must be a positive integer or "auto"; got {n_chains!r}'
+        if isinstance(n_chains, bool) or not isinstance(n_chains, Integral) or n_chains < 1:
+            msg = f"n_chains must be a positive integer; got {n_chains!r}"
             raise InvalidParameterError(msg)
 
         max_draws = self.max_draws
@@ -378,9 +378,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
             self.increasing_ = self.increasing
             isotonic_result = isotonic_regression(unique_y, unique_sample_weight, increasing=self.increasing_)
 
-        n_chains = self.n_chains if self.n_chains != "auto" else (5 if self.diagnostics else 1)
-
-        initial_points = self.initialization_method.initialize(n_chains, isotonic_result, rng)
+        initial_points = self.initialization_method.initialize(self.n_chains, isotonic_result, rng)
         sampler = self.mcmc_sampler_method.build(unique_alpha, unique_beta, rng, increasing=self.increasing_)
         period = self.termination_method.period(len(unique_X))
         checker = self.termination_method.checker()
