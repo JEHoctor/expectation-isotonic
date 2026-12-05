@@ -10,8 +10,7 @@ Post-hoc calibration technique for binary classification.
 
 ## Dev dependencies
 
-When installing the development workspace (such as with the provided `just sync` command, which runs
-`uv sync --all-packages`), you will need a C/C++ compiler and the `Python.h` header file matching the version of Python
+When installing the development workspace with `just sync`, you will need a C/C++ compiler and the `Python.h` header file matching the version of Python
 in this repo (currently 3.14, but see `.python-version`, which is authoritative).
 This is because the dev workspace requires `probmetrics[extra]`, which requires `splinecalib`, which only ships as an
 sdist with a C/C++ build step.
