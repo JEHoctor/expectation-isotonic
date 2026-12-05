@@ -8,6 +8,7 @@ on:
     paths:
       - '.forgejo/workflows/quality.yaml'
       - '.python-version'
+      - 'conftest.py'
       - 'pyproject.toml'
       - 'uv.lock'
       - 'src/**'
@@ -48,6 +49,7 @@ jobs:
             quality:
               - '.forgejo/workflows/quality.yaml'
               - '.python-version'
+              - 'conftest.py'
               - 'pyproject.toml'
               - 'uv.lock'
               - 'src/**'
