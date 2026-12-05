@@ -36,6 +36,9 @@ eir-benchmark = "expectation_isotonic_dev.calarena.cli:main"
 requires = ["uv_build>=0.11.28,<0.12.0"]
 build-backend = "uv_build"
 
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+
 [tool.uv.sources]
 expectation-isotonic = { workspace = true }
 torch = [
