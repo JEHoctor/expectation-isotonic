@@ -25,6 +25,10 @@ dependencies = [
     "tqdm>=4.68.4",
 ]
 
+[project.optional-dependencies]
+cpu = ["torch", "xgboost-cpu; (sys_platform == 'linux' or sys_platform == 'win32') and platform_machine == 'x86_64'", "xgboost; (sys_platform != 'linux' and sys_platform != 'win32') or platform_machine != 'x86_64'"]
+cuda = ["torch", "xgboost"]
+
 [project.scripts]
 eir-benchmark = "expectation_isotonic_dev.calarena.cli:main"
 
@@ -34,6 +38,20 @@ build-backend = "uv_build"
 
 [tool.uv.sources]
 expectation-isotonic = { workspace = true }
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu132", extra = "cuda" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
 
 [dependency-groups]
 dev = [
