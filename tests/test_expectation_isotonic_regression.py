@@ -97,11 +97,10 @@ def test_diagnostics_does_not_change_fitted_thresholds(
 ) -> None:
     """Recording diagnostics leaves the fitted predictor unchanged for the same seed."""
     X, y = data
-    termination = ten_rounds
-    default_model = ExpectationIsotonicRegression(termination_method=termination, random_state=0).fit(X, y)
-    explicit_model = ExpectationIsotonicRegression(
-        diagnostics=True, termination_method=termination, random_state=0
-    ).fit(X, y)
+    default_model = ExpectationIsotonicRegression(termination_method=ten_rounds, random_state=0).fit(X, y)
+    explicit_model = ExpectationIsotonicRegression(diagnostics=True, termination_method=ten_rounds, random_state=0).fit(
+        X, y
+    )
     np.testing.assert_array_equal(default_model.y_thresholds_, explicit_model.y_thresholds_)
 
 
