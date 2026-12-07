@@ -22,8 +22,9 @@ class TruncatedBetaSamplerState(ABC):
         Position i, along the last axis, is distributed as Beta(alpha[i], beta[i]) truncated to [low, high], using the
         shape parameters given at build time. Leading axes, such as one over chains, hold further independent draws.
 
-        Every returned value lies in the closed interval [low, high], whatever the floating-point difficulty.
-        Implementations leave low and high unmodified.
+        Every returned value lies in the closed interval [low, high]. Draws follow the truncated distribution as closely
+        as the implementation's floating-point arithmetic allows; an implementation documents where it falls short,
+        but the bounds hold regardless. Implementations leave low and high unmodified.
 
         Args:
             low (np.ndarray): Lower truncation bounds, of shape (..., n_positions) with 0 <= low <= high.
@@ -53,7 +54,8 @@ class TruncatedBetaSamplerMethod(ABC):
 
         Args:
             *groups (tuple[np.ndarray, np.ndarray]): (alpha, beta) pairs. Within a pair, both arrays have shape
-                (n_positions,) with every element at least 1. n_positions may be zero and may differ between pairs.
+                (n_positions,) with every element in [1, 1e15]. n_positions may be zero and may differ between pairs.
+                States may keep references to these arrays, so callers must not modify them after building.
 
         Returns:
             list[TruncatedBetaSamplerState]: One state per group, in the order given.
