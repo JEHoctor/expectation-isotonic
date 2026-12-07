@@ -457,7 +457,7 @@ class ExpectationIsotonicRegression(RegressorMixin, TransformerMixin, BaseEstima
         self._validate_params()
         X = check_array(X, input_name="X", dtype=[np.float64, np.float32], accept_sparse=False, ensure_2d=False)
         # y is validated/computed in float64 independent of X's dtype: the truncated-beta Gibbs sampling this
-        # feeds into (_sample_truncated_beta) loses meaningful resolution near 0/1 in float32. X's dtype is left
+        # feeds into (sampling/gibbs/truncated_beta) loses meaningful resolution near 0/1 in float32. X's dtype is left
         # alone, since X only participates via ordering and eps-tolerant deduplication in _make_unique.
         y = self._validate_y(y)
         check_consistent_length(X, y, sample_weight)

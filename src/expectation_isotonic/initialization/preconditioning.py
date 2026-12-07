@@ -50,7 +50,7 @@ def _precondition(y: np.ndarray, blocks: np.ndarray, *, strength: float) -> np.n
     return y_out
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, kw_only=True, slots=True)
 class LinearPreconditioningInitialization(MCMCInitializationMethod):
     """Initialize each chain from the same linear ramp through the isotonic pools."""
 
