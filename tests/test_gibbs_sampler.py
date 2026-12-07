@@ -1,5 +1,7 @@
 """Tests for how the Gibbs sampler uses its truncated beta strategy."""
 
+from unittest import mock
+
 import numpy as np
 import pytest
 from numpy.random import RandomState
@@ -17,6 +19,7 @@ class _RecordingState(TruncatedBetaSamplerState):
         self.calls = calls
 
     def sample(self, low: np.ndarray, high: np.ndarray, rng: RandomState) -> np.ndarray:
+        assert np.all(low <= high)
         self.calls.append((self.block, low.copy(), high.copy(), rng))
         return np.asarray((low + high) / 2)
 
@@ -59,3 +62,61 @@ def test_gibbs_delegates_blocks_with_updated_neighbor_bounds(*, increasing: bool
 
     result = np.array([0.1, 0.275, 0.45, 0.65, 0.85])
     np.testing.assert_allclose(draws[0, 0], result if increasing else 1 - result)
+
+
+def test_gibbs_splits_positions_into_even_and_odd_groups() -> None:
+    """One build call requests the even and odd positions, in either order, and each state samples its own group."""
+    alpha = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+    beta = np.array([6.0, 7.0, 8.0, 9.0, 10.0])
+    states: list[mock.Mock] = []
+
+    def build(*groups: tuple[np.ndarray, np.ndarray]) -> list[mock.Mock]:
+        for _ in groups:
+            state = mock.create_autospec(TruncatedBetaSamplerState, instance=True)
+            state.sample.side_effect = lambda low, high, _rng: (low + high) / 2
+            states.append(state)
+        return states
+
+    method = mock.create_autospec(TruncatedBetaSamplerMethod, instance=True)
+    method.build.side_effect = build
+
+    sampler = GibbsSampler(truncated_beta_sampler=method).build(alpha, beta, RandomState(0), increasing=True)
+    sampler.sample(np.array([[0.1, 0.2, 0.4, 0.7, 0.9]]), 1)
+
+    method.build.assert_called_once()
+    groups = method.build.call_args.args
+    assert sorted((a.tolist(), b.tolist()) for a, b in groups) == [
+        ([1.0, 3.0, 5.0], [6.0, 8.0, 10.0]),
+        ([2.0, 4.0], [7.0, 9.0]),
+    ]
+    for state, (group_alpha, _) in zip(states, groups, strict=True):
+        low, _high, _rng = state.sample.call_args.args
+        assert low.shape == group_alpha.shape
+
+
+@pytest.mark.parametrize("n_params", [1, 2, 4, 5])
+@pytest.mark.parametrize("increasing", [True, False])
+def test_gibbs_carries_state_across_rounds_and_chains(n_params: int, *, increasing: bool) -> None:
+    """With a midpoint sampler, the draws match a position-by-position sweep: even positions, then odd."""
+    n_chains, rounds = 2, 3
+    initial = np.sort(RandomState(1).uniform(size=(n_chains, n_params)), axis=1)
+    if not increasing:
+        initial = initial[:, ::-1]
+    original = initial.copy()
+
+    expected = np.empty((n_chains, rounds, n_params))
+    for chain in range(n_chains):
+        left, right = (0.0, 1.0) if increasing else (1.0, 0.0)
+        u = [left, *initial[chain], right]
+        for round_ in range(rounds):
+            for first in (1, 2):
+                for i in range(first, n_params + 1, 2):
+                    u[i] = (u[i - 1] + u[i + 1]) / 2
+            expected[chain, round_] = u[1:-1]
+
+    ones = np.ones(n_params)
+    method = _RecordingMethod()
+    sampler = GibbsSampler(truncated_beta_sampler=method).build(ones, ones, RandomState(0), increasing=increasing)
+
+    np.testing.assert_allclose(sampler.sample(initial, rounds), expected)
+    np.testing.assert_array_equal(initial, original)
