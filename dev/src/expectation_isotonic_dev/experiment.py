@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     import numpy as np
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True, slots=True)
 class Experiment:
     """X, y data for a calibration/test split, constituting a post-hoc calibration experiment.
 

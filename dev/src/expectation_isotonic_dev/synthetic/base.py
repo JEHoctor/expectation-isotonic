@@ -72,7 +72,7 @@ def x_value_collapse(
     return x_generator_clustered
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True, slots=True)
 class SyntheticCalibrationScenario:
     """A known ground-truth calibration function, paired with a generator for the scores it calibrates.
 
