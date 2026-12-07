@@ -116,3 +116,39 @@ def test_gibbs_carries_state_across_rounds_and_chains(n_params: int, *, increasi
 
     np.testing.assert_allclose(sampler.sample(initial, rounds), expected)
     np.testing.assert_array_equal(initial, original)
+
+
+@pytest.mark.parametrize("bad_shape", [0.5, 2e15, np.inf, np.nan])
+@pytest.mark.parametrize("parameter", ["alpha", "beta"])
+def test_gibbs_rejects_shapes_outside_the_supported_range(parameter: str, bad_shape: float) -> None:
+    """By default, an unsupported shape never reaches the strategy."""
+    shapes = {"alpha": np.ones(3), "beta": np.ones(3)}
+    shapes[parameter][1] = bad_shape
+    method = mock.create_autospec(TruncatedBetaSamplerMethod, instance=True)
+
+    with pytest.raises(ValueError, match="shape parameters must lie in"):
+        GibbsSampler(truncated_beta_sampler=method).build(**shapes, rng=RandomState(0), increasing=True)
+
+    method.build.assert_not_called()
+
+
+def test_gibbs_accepts_the_ends_of_the_supported_range() -> None:
+    """Shapes of exactly 1 and 1e15 are supported."""
+    shapes = np.array([1.0, 1e15])
+
+    GibbsSampler().build(shapes, shapes, RandomState(0), increasing=True)
+
+
+def test_gibbs_shape_validation_can_be_bypassed() -> None:
+    """With validation off, unsupported shapes are handed to the strategy unchanged."""
+    alpha, beta = np.array([0.5, 2e15]), np.array([np.inf, np.nan])
+    method = mock.create_autospec(TruncatedBetaSamplerMethod, instance=True)
+    method.build.return_value = [mock.Mock(), mock.Mock()]
+
+    GibbsSampler(truncated_beta_sampler=method, validate_shapes=False).build(
+        alpha, beta, RandomState(0), increasing=True
+    )
+
+    (first_alpha, first_beta), (second_alpha, second_beta) = method.build.call_args.args
+    np.testing.assert_array_equal([*first_alpha, *second_alpha], alpha)
+    np.testing.assert_array_equal([*first_beta, *second_beta], beta)

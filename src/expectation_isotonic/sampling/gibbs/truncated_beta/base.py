@@ -9,6 +9,9 @@ if TYPE_CHECKING:
     import numpy as np
     from numpy.random import RandomState
 
+# The largest shape parameter, alpha or beta, that a strategy is required to handle.
+MAX_SHAPE = 1e15
+
 
 class TruncatedBetaSamplerState(ABC):
     """Sampler for a fixed set of shape parameters. Usually built by a TruncatedBetaSamplerMethod."""
@@ -54,7 +57,7 @@ class TruncatedBetaSamplerMethod(ABC):
 
         Args:
             *groups (tuple[np.ndarray, np.ndarray]): (alpha, beta) pairs. Within a pair, both arrays have shape
-                (n_positions,) with every element in [1, 1e15]. n_positions may be zero and may differ between pairs.
+                (n_positions,) with every element in [1, MAX_SHAPE]. n_positions may be zero and may differ between pairs.
                 States may keep references to these arrays, so callers must not modify them after building.
 
         Returns:
