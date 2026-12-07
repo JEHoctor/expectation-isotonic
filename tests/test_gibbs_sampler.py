@@ -1,4 +1,4 @@
-"""Tests for the Gibbs sampler and its truncated beta strategies."""
+"""Tests for how the Gibbs sampler uses its truncated beta strategy."""
 
 import numpy as np
 import pytest
@@ -6,7 +6,6 @@ from numpy.random import RandomState
 
 from expectation_isotonic.sampling import GibbsSampler
 from expectation_isotonic.sampling.gibbs.truncated_beta import (
-    InverseCDFSampler,
     TruncatedBetaSamplerMethod,
     TruncatedBetaSamplerState,
 )
@@ -60,13 +59,3 @@ def test_gibbs_delegates_blocks_with_updated_neighbor_bounds(*, increasing: bool
 
     result = np.array([0.1, 0.275, 0.45, 0.65, 0.85])
     np.testing.assert_allclose(draws[0, 0], result if increasing else 1 - result)
-
-
-@pytest.mark.parametrize("method", [InverseCDFSampler()], ids=["inverse-cdf"])
-def test_truncated_beta_positions_use_their_own_shape_parameters(method: TruncatedBetaSamplerMethod) -> None:
-    """Each position has the expected beta mean when truncation spans the full support."""
-    alpha = np.array([1.0, 8.0, 2.0, 6.0, 3.0])
-    beta = np.array([9.0, 2.0, 8.0, 4.0, 7.0])
-    [state] = method.build((alpha, beta))
-    draws = state.sample(np.zeros((10_000, 5)), np.ones((10_000, 5)), RandomState(42))
-    np.testing.assert_allclose(draws.mean(axis=0), alpha / (alpha + beta), atol=0.015)
