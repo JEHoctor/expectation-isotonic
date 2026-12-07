@@ -5,7 +5,7 @@ import numpy as np
 from scipy.special import betainc, betaincinv
 
 from expectation_isotonic.sampling.gibbs.truncated_beta.base import (
-    TruncatedBetaSamplerMethod,
+    IndependentTruncatedBetaSamplerMethod,
     TruncatedBetaSamplerState,
 )
 
@@ -35,39 +35,18 @@ class InverseCDFSamplerState(TruncatedBetaSamplerState):
     alpha: np.ndarray
     beta: np.ndarray
 
-    def sample_block_one(self, low: np.ndarray, high: np.ndarray, rng: RandomState) -> np.ndarray:
-        """Sample the even indices (ie [0::2] in slice notation) with the given truncation parameters.
-
-        Args:
-            low (np.ndarray): The low truncation parameters.
-            high (np.ndarray): The high truncation parameters.
-            rng (RandomState): The random state.
-
-        Returns:
-            np.ndarray: Samples, one per even location.
-        """
-        return _inverse_cdf_truncated_beta(self.alpha[0::2], self.beta[0::2], low, high, rng)
-
-    def sample_block_two(self, low: np.ndarray, high: np.ndarray, rng: RandomState) -> np.ndarray:
-        """Sample the odd indices (ie [1::2] in slice notation) with the given truncation parameters.
-
-        See documentation for `sample_block_one` for argument and return value details.
-        """
-        return _inverse_cdf_truncated_beta(self.alpha[1::2], self.beta[1::2], low, high, rng)
+    def sample(self, low: np.ndarray, high: np.ndarray, rng: RandomState) -> np.ndarray:
+        """Draw once from each truncated Beta distribution by inverting its CDF."""
+        return _inverse_cdf_truncated_beta(self.alpha, self.beta, low, high, rng)
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class InverseCDFSampler(TruncatedBetaSamplerMethod):
-    """Truncated Beta sampler using the inverse CDF method."""
+class InverseCDFSampler(IndependentTruncatedBetaSamplerMethod):
+    """Truncated Beta sampler using the inverse CDF method.
 
-    def build(self, alpha: np.ndarray, beta: np.ndarray) -> InverseCDFSamplerState:
-        """Builds a truncated Beta sampler from alpha and beta parameters.
+    Where floating point cannot resolve the probability mass of [low, high], draws stay within the bounds but may not
+    follow the truncated distribution.
+    """
 
-        Args:
-            alpha (np.ndarray): The alpha parameters.
-            beta (np.ndarray): The beta parameters.
-
-        Returns:
-            InverseCDFSamplerState: Sampler state.
-        """
+    def _build_single(self, alpha: np.ndarray, beta: np.ndarray) -> InverseCDFSamplerState:
         return InverseCDFSamplerState(alpha=alpha, beta=beta)

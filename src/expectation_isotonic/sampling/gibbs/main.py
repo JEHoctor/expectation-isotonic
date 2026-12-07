@@ -20,7 +20,8 @@ if TYPE_CHECKING:
 class GibbsSamplerState(MCMCSamplerState):
     """Run Gibbs sweeps for a particular posterior and random state."""
 
-    sampler: TruncatedBetaSamplerState
+    block_one: TruncatedBetaSamplerState  # positions 0, 2, 4, ...
+    block_two: TruncatedBetaSamplerState  # positions 1, 3, 5, ...
     rng: RandomState
     increasing: bool
 
@@ -41,13 +42,13 @@ class GibbsSamplerState(MCMCSamplerState):
                 high = u[2::2]
                 if not self.increasing:
                     low, high = high, low
-                u[1:-1:2] = self.sampler.sample_block_one(low, high, self.rng)
+                u[1:-1:2] = self.block_one.sample(low, high, self.rng)
                 # block two
                 low = u[1:-2:2]
                 high = u[3::2]
                 if not self.increasing:
                     low, high = high, low
-                u[2:-1:2] = self.sampler.sample_block_two(low, high, self.rng)
+                u[2:-1:2] = self.block_two.sample(low, high, self.rng)
                 draws[chain, round_] = u[1:-1]
         return draws
 
@@ -63,5 +64,5 @@ class GibbsSampler(MCMCSamplerMethod):
 
     def build(self, alpha: np.ndarray, beta: np.ndarray, rng: RandomState, *, increasing: bool) -> GibbsSamplerState:
         """Bind the posterior parameters and RNG for a single fit."""
-        sampler = self.truncated_beta_sampler.build(alpha, beta)
-        return GibbsSamplerState(sampler=sampler, rng=rng, increasing=increasing)
+        block_one, block_two = self.truncated_beta_sampler.build((alpha[0::2], beta[0::2]), (alpha[1::2], beta[1::2]))
+        return GibbsSamplerState(block_one=block_one, block_two=block_two, rng=rng, increasing=increasing)

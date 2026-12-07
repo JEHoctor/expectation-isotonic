@@ -11,51 +11,72 @@ if TYPE_CHECKING:
 
 
 class TruncatedBetaSamplerState(ABC):
-    """ABC for sampler state for a truncated beta sampler after shape parameters have been accepted."""
+    """Sampler for a fixed set of shape parameters. Usually built by a TruncatedBetaSamplerMethod."""
 
     __slots__ = ()
 
     @abstractmethod
-    def sample_block_one(self, low: np.ndarray, high: np.ndarray, rng: RandomState) -> np.ndarray:
-        """Sample the even indices (ie [0::2] in slice notation) with the given truncation parameters.
+    def sample(self, low: np.ndarray, high: np.ndarray, rng: RandomState) -> np.ndarray:
+        """Draw once from each truncated Beta distribution.
+
+        Position i, along the last axis, is distributed as Beta(alpha[i], beta[i]) truncated to [low, high], using the
+        shape parameters given at build time. Leading axes, such as one over chains, hold further independent draws.
+
+        Every returned value lies in the closed interval [low, high], whatever the floating-point difficulty.
+        Implementations leave low and high unmodified.
 
         Args:
-            low (np.ndarray): The low truncation parameters.
-            high (np.ndarray): The high truncation parameters.
-            rng (RandomState): The random state.
+            low (np.ndarray): Lower truncation bounds, of shape (..., n_positions) with 0 <= low <= high.
+            high (np.ndarray): Upper truncation bounds, of the same shape as low, with high <= 1.
+            rng (RandomState): The random number generator.
 
         Returns:
-            np.ndarray: Samples, one per even location.
-        """
-
-    @abstractmethod
-    def sample_block_two(self, low: np.ndarray, high: np.ndarray, rng: RandomState) -> np.ndarray:
-        """Sample the odd indices (ie [1::2] in slice notation) with the given truncation parameters.
-
-        See documentation for `sample_block_one` for argument and return value details.
+            np.ndarray: The draws, of the same shape as low. Where low equals high, the draw is that value.
+                n_positions may be zero.
         """
 
 
 class TruncatedBetaSamplerMethod(ABC):
-    """ABC for sampling truncated Beta distributions.
+    """A strategy for sampling truncated Beta distributions.
 
-    The shape of this strategy is adapted to sampling when the alpha and beta shape parameters rarely
-    change, while the truncation parameters can be set for each sample.
-
-    Furthermore, this strategy assumes that sampling will proceed according to even/odd blocks as is
-    the case with the Gibbs sampler.
+    The strategy suits sampling where the alpha and beta shape parameters stay fixed while the truncation bounds
+    change with every draw. Subclass IndependentTruncatedBetaSamplerMethod if groups have no precomputation to share.
     """
 
     __slots__ = ()
 
     @abstractmethod
-    def build(self, alpha: np.ndarray, beta: np.ndarray) -> TruncatedBetaSamplerState:
-        """Builds a truncated Beta sampler from alpha and beta parameters.
+    def build(self, *groups: tuple[np.ndarray, np.ndarray]) -> list[TruncatedBetaSamplerState]:
+        """Build one sampler state for each group of shape parameters.
+
+        Passing several groups in one call lets them share precomputation.
 
         Args:
-            alpha (np.ndarray): The alpha parameters.
-            beta (np.ndarray): The beta parameters.
+            *groups (tuple[np.ndarray, np.ndarray]): (alpha, beta) pairs. Within a pair, both arrays have shape
+                (n_positions,) with every element at least 1. n_positions may be zero and may differ between pairs.
 
         Returns:
-            TruncatedBetaSamplerState: The truncated beta sampler.
+            list[TruncatedBetaSamplerState]: One state per group, in the order given.
+        """
+
+
+class IndependentTruncatedBetaSamplerMethod(TruncatedBetaSamplerMethod):
+    """A strategy that builds each group's sampler state on its own."""
+
+    __slots__ = ()
+
+    def build(self, *groups: tuple[np.ndarray, np.ndarray]) -> list[TruncatedBetaSamplerState]:
+        """Build one sampler state for each (alpha, beta) group, in the order given."""
+        return [self._build_single(alpha, beta) for alpha, beta in groups]
+
+    @abstractmethod
+    def _build_single(self, alpha: np.ndarray, beta: np.ndarray) -> TruncatedBetaSamplerState:
+        """Build the sampler state for one group of shape parameters.
+
+        Args:
+            alpha (np.ndarray): The alpha parameters, of shape (n_positions,).
+            beta (np.ndarray): The beta parameters, of shape (n_positions,).
+
+        Returns:
+            TruncatedBetaSamplerState: The sampler state.
         """
