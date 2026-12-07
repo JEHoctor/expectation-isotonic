@@ -6,11 +6,7 @@ import numpy as np
 import pytest
 from numpy.random import RandomState
 
-from expectation_isotonic.sampling import GibbsSampler
-from expectation_isotonic.sampling.gibbs.truncated_beta import (
-    TruncatedBetaSamplerMethod,
-    TruncatedBetaSamplerState,
-)
+from expectation_isotonic.sampling import GibbsSampler, TruncatedBetaSamplerMethod, TruncatedBetaSamplerState
 
 
 class _RecordingState(TruncatedBetaSamplerState):

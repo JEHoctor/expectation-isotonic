@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from numpy.random import RandomState
 
-from expectation_isotonic.sampling.gibbs.truncated_beta import InverseCDFSampler, TruncatedBetaSamplerMethod
+from expectation_isotonic.sampling import InverseCDFSampler, TruncatedBetaSamplerMethod
 
 STRATEGIES = [pytest.param(InverseCDFSampler(), id="inverse-cdf")]
 
