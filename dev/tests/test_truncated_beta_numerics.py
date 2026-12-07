@@ -1,16 +1,16 @@
 """Numerical characterization of truncated-beta sampling precision.
 
 These are not tests of expectation_isotonic's public behavior; they document, deterministically and reproducibly,
-two numerical phenomena that motivated design decisions in expectation_isotonic._gibbs / _sample_truncated_beta:
+two numerical phenomena that motivated design decisions in the Gibbs sampler and its inverse CDF strategy:
 
 1. float32 loses meaningful resolution near the 0/1 boundary far sooner than float64, which is why Gibbs sampling
    is always done in float64 internally, regardless of the dtype X/y were fit with (see fit()'s docstring/comment
-   in expectation_isotonic/__init__.py).
+   in expectation_isotonic/main.py).
 2. scipy.special.betainc's CDF can saturate to exactly 0.0 or 1.0 at realistic alpha/beta/interval magnitudes (not
    just adversarial ones), even in float64. When that happens, betaincinv at the saturated quantile answers "where
    does the *unbounded* distribution reach this quantile", which can land far outside the intended truncation
    interval [low, high] -- meaning naive inverse-CDF truncated sampling can silently violate the monotonicity
-   constraint _gibbs exists to enforce. This is why _sample_truncated_beta clamps its result to [low, high]; see
+   constraint the sampler exists to enforce. This is why _inverse_cdf_truncated_beta clamps its result to [low, high]; see
    Forgejo issue #3 for the follow-up on alternative truncated-beta sampling.
 """
 
@@ -43,7 +43,7 @@ def test_betainc_cdf_saturates_at_realistic_alpha_beta_magnitudes() -> None:
 
 
 def test_betaincinv_at_saturated_quantile_escapes_truncation_bounds() -> None:
-    """Demonstrates the raw scipy round-trip (without _sample_truncated_beta's clamp) escaping [low, high]."""
+    """Demonstrates the raw scipy round-trip (without _inverse_cdf_truncated_beta's clamp) escaping [low, high]."""
     alpha, beta = 20.0, 1000.0
     high = 0.1
 
@@ -53,10 +53,10 @@ def test_betaincinv_at_saturated_quantile_escapes_truncation_bounds() -> None:
     assert unclamped > high
 
 
-def test_sample_truncated_beta_clamps_saturated_draws_into_bounds() -> None:
-    """_sample_truncated_beta's defensive clamp keeps its actual output within [low, high] despite CDF saturation.
+def test_inverse_cdf_truncated_beta_clamps_saturated_draws_into_bounds() -> None:
+    """_inverse_cdf_truncated_beta's defensive clamp keeps its actual output within [low, high] despite CDF saturation.
 
-    Without this clamp, _gibbs could silently violate the monotonicity constraint it exists to enforce.
+    Without this clamp, the Gibbs sampler could silently violate the monotonicity constraint it exists to enforce.
     """
     alpha, beta = 20.0, 1000.0
     low, high = 0.0, 0.1

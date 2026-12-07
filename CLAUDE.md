@@ -67,9 +67,10 @@ The fit pipeline in `ExpectationIsotonicRegression._build_y` is:
    picks the lower total loss when `increasing="auto"`, with ties going to increasing.
 4. **Initialize** — `initialization/preconditioning.py` turns flat PAVA pools into ramps and repeats the result
    across chains. Custom initialization strategies receive the isotonic fit and return one starting state per chain.
-5. **Sample** — `sampling/gibbs.py` uses even/odd index groups. Each parameter is drawn from its beta
-   posterior truncated to its neighbors' current values via inverse CDF. Clipping keeps draws within the bounds
-   even when `betainc` saturates to 0 or 1 (see `dev/tests/test_truncated_beta_numerics.py`).
+5. **Sample** — `sampling/gibbs/main.py` uses even/odd index groups. Each parameter is drawn from its beta
+   posterior truncated to its neighbors' current values by a strategy from `sampling/gibbs/truncated_beta/`. The
+   default inverse CDF strategy clips draws to the bounds even when `betainc` saturates to 0 or 1 (see
+   `dev/tests/test_truncated_beta_numerics.py`).
    With diagnostics enabled, the estimator retains draws, both trial isotonic fits, the chosen direction, and every chain's starting curve
    in `diagnostics_`.
 6. **Terminate** — the estimator checks the termination strategy between batches. By default, `termination/fixed.py`

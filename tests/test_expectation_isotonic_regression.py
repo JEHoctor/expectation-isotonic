@@ -163,7 +163,7 @@ def test_initialization_method_produces_a_valid_gibbs_seed(
 ) -> None:
     """Any preconditioning method must return values in [0, 1], shaped and ordered like the isotonic solution.
 
-    This is the contract _gibbs()/_sample_truncated_beta() rely on: violating it can give adjacent truncated-beta
+    This is the contract the Gibbs sampler relies on: violating it can give adjacent truncated-beta
     draws a low > high interval, which is undefined. New preconditioning methods (see docs/preconditioning.md)
     should be added to PRECONDITIONING_METHODS_UNDER_TEST to run through this check.
     """
