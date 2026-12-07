@@ -19,7 +19,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.special import betainc, betaincinv
 
-from expectation_isotonic.sampling.gibbs import _sample_truncated_beta
+from expectation_isotonic.sampling.gibbs.truncated_beta.inverse_cdf import _inverse_cdf_truncated_beta
 
 
 def test_float32_loses_resolution_near_unit_boundary_relative_to_float64() -> None:
@@ -63,5 +63,7 @@ def test_sample_truncated_beta_clamps_saturated_draws_into_bounds() -> None:
     rng = np.random.RandomState(0)
 
     for _ in range(1_000):
-        sample = _sample_truncated_beta(np.array([alpha]), np.array([beta]), np.array([low]), np.array([high]), rng)
+        sample = _inverse_cdf_truncated_beta(
+            np.array([alpha]), np.array([beta]), np.array([low]), np.array([high]), rng
+        )
         assert low <= sample[0] <= high
