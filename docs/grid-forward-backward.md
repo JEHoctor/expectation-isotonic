@@ -88,8 +88,9 @@ Log loss, averaged within each dataset and then over the 4 datasets (lower is be
 | isotonic | anchored | 0.2582 | 0.2429 | 0.2412 | 0.2403 | 0.2399 | 0.2397 |
 
 References from the same run: fb-isotonic-pools 0.2371, affine scaling 0.2444, temperature scaling 0.2449, no
-calibration 0.2483, isotonic 0.5238. (Step 0 of the temperature-scaling start differs from the temperature-scaling
-reference because the curve is interpolated between unique calibration scores.)
+calibration 0.2483, isotonic 0.5238. (Step 0 of the temperature-scaling start beats the temperature-scaling reference
+because the curve is interpolated between unique calibration scores and held constant beyond their range, which clips
+extreme test predictions.)
 
 - **Smoothing helps, and one or two steps are enough.** Every start improves on its own step 0. After step 2, log loss
   rises slowly for the Laplace and temperature-scaling starts, as the curve's spread keeps growing.
