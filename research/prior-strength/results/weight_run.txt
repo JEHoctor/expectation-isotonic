@@ -1,0 +1,82 @@
+/home/james/Projects/expectation-isotonic/.venv/lib64/python3.14/site-packages/torch/jit/_script.py:1485: FutureWarning: `torch.jit.script` is not supported in Python 3.14+ and may break. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+kdd_el_nino-small CatBoost 703
+kdd_el_nino-small ExtraTrees 405
+kdd_el_nino-small LightGBM 703
+kdd_el_nino-small LinearModel 689
+kdd_el_nino-small NeuralNetFastAI 637
+kdd_el_nino-small NeuralNetTorch 699
+kdd_el_nino-small RandomForest 352
+kdd_el_nino-small XGBoost 703
+spambase CatBoost 3985
+spambase ExtraTrees 1660
+spambase LightGBM 3971
+spambase LinearModel 3996
+spambase NeuralNetFastAI 3982
+spambase NeuralNetTorch 3995
+spambase RandomForest 1522
+spambase XGBoost 3969
+hazelnut-spread-contaminant-detection TabPFN-v2.6 1555
+in_vehicle_coupon_recommendation TabPFN-v2.6 5248
+hazelnut-spread-contaminant-detection TabICLv2 1579
+in_vehicle_coupon_recommendation TabICLv2 5748
+hazelnut-spread-contaminant-detection RealTabPFN-v2.5 1100
+in_vehicle_coupon_recommendation RealTabPFN-v2.5 5258
+hazelnut-spread-contaminant-detection TabICL_GPU 1596
+in_vehicle_coupon_recommendation TabICL_GPU 8230
+hazelnut-spread-contaminant-detection LimiX_GPU 1596
+in_vehicle_coupon_recommendation LimiX_GPU 8448
+hazelnut-spread-contaminant-detection TabM_GPU 1580
+in_vehicle_coupon_recommendation TabM_GPU 8449
+hazelnut-spread-contaminant-detection RealMLP_GPU 1596
+in_vehicle_coupon_recommendation RealMLP_GPU 8437
+hazelnut-spread-contaminant-detection BetaTabPFN_GPU 1394
+in_vehicle_coupon_recommendation BetaTabPFN_GPU 1991
+hazelnut-spread-contaminant-detection ModernNCA_GPU 1389
+in_vehicle_coupon_recommendation ModernNCA_GPU 8413
+hazelnut-spread-contaminant-detection Mitra_GPU 942
+in_vehicle_coupon_recommendation Mitra_GPU 413
+hazelnut-spread-contaminant-detection TabDPT_GPU 1422
+in_vehicle_coupon_recommendation TabDPT_GPU 2701
+shape: (15, 4)
+┌──────────┬─────┬──────────┬─────┐
+│ fit      ┆ w   ┆ logloss  ┆ len │
+│ ---      ┆ --- ┆ ---      ┆ --- │
+│ str      ┆ i64 ┆ f64      ┆ u32 │
+╞══════════╪═════╪══════════╪═════╡
+│ 10bin    ┆ 1   ┆ 0.238155 ┆ 38  │
+│ 10bin    ┆ 2   ┆ 0.237424 ┆ 38  │
+│ 10bin    ┆ 4   ┆ 0.237232 ┆ 38  │
+│ 10bin    ┆ 8   ┆ 0.23728  ┆ 38  │
+│ isopool  ┆ 1   ┆ 0.23711  ┆ 38  │
+│ isopool  ┆ 2   ┆ 0.23753  ┆ 38  │
+│ isopool  ┆ 4   ┆ 0.238117 ┆ 38  │
+│ isopool  ┆ 8   ┆ 0.238681 ┆ 38  │
+│ unpooled ┆ 1   ┆ 0.362057 ┆ 10  │
+│ unpooled ┆ 2   ┆ 0.333182 ┆ 10  │
+│ unpooled ┆ 4   ┆ 0.306646 ┆ 10  │
+│ unpooled ┆ 8   ┆ 0.287491 ┆ 10  │
+│ unpooled ┆ 16  ┆ 0.276912 ┆ 10  │
+│ unpooled ┆ 32  ┆ 0.272952 ┆ 10  │
+│ unpooled ┆ 64  ┆ 0.272543 ┆ 10  │
+└──────────┴─────┴──────────┴─────┘
+shape: (12, 4)
+┌──────────┬─────┬────────┬───────┐
+│ fit      ┆ w   ┆ better ┆ worse │
+│ ---      ┆ --- ┆ ---    ┆ ---   │
+│ str      ┆ i64 ┆ u32    ┆ u32   │
+╞══════════╪═════╪════════╪═══════╡
+│ 10bin    ┆ 2   ┆ 28     ┆ 10    │
+│ 10bin    ┆ 4   ┆ 28     ┆ 10    │
+│ 10bin    ┆ 8   ┆ 25     ┆ 13    │
+│ isopool  ┆ 2   ┆ 15     ┆ 23    │
+│ isopool  ┆ 4   ┆ 11     ┆ 27    │
+│ isopool  ┆ 8   ┆ 10     ┆ 28    │
+│ unpooled ┆ 2   ┆ 10     ┆ 0     │
+│ unpooled ┆ 4   ┆ 10     ┆ 0     │
+│ unpooled ┆ 8   ┆ 10     ┆ 0     │
+│ unpooled ┆ 16  ┆ 10     ┆ 0     │
+│ unpooled ┆ 32  ┆ 10     ┆ 0     │
+│ unpooled ┆ 64  ┆ 10     ┆ 0     │
+└──────────┴─────┴────────┴───────┘

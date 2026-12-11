@@ -1,0 +1,44 @@
+/home/james/Projects/expectation-isotonic/.venv/lib64/python3.14/site-packages/torch/jit/_script.py:1485: FutureWarning: `torch.jit.script` is not supported in Python 3.14+ and may break. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+kdd_el_nino-small CatBoost 669 30s
+kdd_el_nino-small ExtraTrees 405 18s
+kdd_el_nino-small LightGBM 677 34s
+kdd_el_nino-small LinearModel 525 22s
+kdd_el_nino-small NeuralNetFastAI 420 16s
+kdd_el_nino-small NeuralNetTorch 576 27s
+kdd_el_nino-small RandomForest 352 18s
+kdd_el_nino-small XGBoost 684 27s
+hazelnut-spread-contaminant-detection Mitra_GPU 506 25s
+in_vehicle_coupon_recommendation Mitra_GPU 162 8s
+shape: (7, 4)
+┌─────┬──────────┬──────────┬──────────┐
+│ it  ┆ logloss  ┆ brier    ┆ step_max │
+│ --- ┆ ---      ┆ ---      ┆ ---      │
+│ i64 ┆ f64      ┆ f64      ┆ f64      │
+╞═════╪══════════╪══════════╪══════════╡
+│ 0   ┆ 0.279061 ┆ 0.173285 ┆ 0.12127  │
+│ 1   ┆ 0.274298 ┆ 0.171791 ┆ 0.046911 │
+│ 2   ┆ 0.277598 ┆ 0.172965 ┆ 0.031134 │
+│ 3   ┆ 0.283482 ┆ 0.173957 ┆ 0.027253 │
+│ 4   ┆ 0.291523 ┆ 0.174775 ┆ 0.026739 │
+│ 5   ┆ 0.304291 ┆ 0.175499 ┆ 0.095651 │
+│ 6   ┆ 0.349671 ┆ 0.176653 ┆ null     │
+└─────┴──────────┴──────────┴──────────┘
+shape: (10, 5)
+┌─────────────────────────────────┬─────────────────┬──────────┬──────────┬──────────┐
+│ dataset                         ┆ model           ┆ lo       ┆ hi       ┆ logloss  │
+│ ---                             ┆ ---             ┆ ---      ┆ ---      ┆ ---      │
+│ str                             ┆ str             ┆ f64      ┆ f64      ┆ f64      │
+╞═════════════════════════════════╪═════════════════╪══════════╪══════════╪══════════╡
+│ kdd_el_nino-small               ┆ CatBoost        ┆ 0.000019 ┆ 0.999924 ┆ 0.145839 │
+│ kdd_el_nino-small               ┆ ExtraTrees      ┆ 0.000026 ┆ 0.999823 ┆ 0.159915 │
+│ kdd_el_nino-small               ┆ LightGBM        ┆ 0.000011 ┆ 0.999937 ┆ 0.184937 │
+│ kdd_el_nino-small               ┆ LinearModel     ┆ 0.000075 ┆ 0.999834 ┆ 0.163009 │
+│ kdd_el_nino-small               ┆ NeuralNetFastAI ┆ 0.000023 ┆ 0.999908 ┆ 0.173028 │
+│ kdd_el_nino-small               ┆ NeuralNetTorch  ┆ 0.000015 ┆ 0.999944 ┆ 0.228511 │
+│ kdd_el_nino-small               ┆ RandomForest    ┆ 0.000025 ┆ 0.999813 ┆ 0.145979 │
+│ kdd_el_nino-small               ┆ XGBoost         ┆ 0.000012 ┆ 0.999941 ┆ 0.180805 │
+│ hazelnut-spread-contaminant-de… ┆ Mitra_GPU       ┆ 0.000016 ┆ 0.999979 ┆ 0.156571 │
+│ in_vehicle_coupon_recommendati… ┆ Mitra_GPU       ┆ 0.002026 ┆ 0.99119  ┆ 0.493572 │
+└─────────────────────────────────┴─────────────────┴──────────┴──────────┴──────────┘

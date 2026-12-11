@@ -1,0 +1,42 @@
+/home/james/Projects/expectation-isotonic/.venv/lib64/python3.14/site-packages/torch/jit/_script.py:1485: FutureWarning: `torch.jit.script` is not supported in Python 3.14+ and may break. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+no data n=100 k=10: rms distance of posterior mean from line, per start: [0.002  0.0031] (1/sqrt(n)=0.100)
+no data n=400 k=20: rms distance of posterior mean from line, per start: [0.0024 0.004 ] (1/sqrt(n)=0.050)
+no data n=1600 k=40: rms distance of posterior mean from line, per start: [0.0012 0.0049] (1/sqrt(n)=0.025)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+kdd_el_nino-small CatBoost 669 26
+kdd_el_nino-small ExtraTrees 405 20
+kdd_el_nino-small LightGBM 677 26
+kdd_el_nino-small LinearModel 525 23
+kdd_el_nino-small NeuralNetFastAI 420 20
+kdd_el_nino-small NeuralNetTorch 576 24
+kdd_el_nino-small RandomForest 352 19
+kdd_el_nino-small XGBoost 684 26
+hazelnut-spread-contaminant-detection RealTabPFN-v2.5 807 28
+hazelnut-spread-contaminant-detection Mitra_GPU 506 22
+in_vehicle_coupon_recommendation Mitra_GPU 162 13
+shape: (8, 5)
+┌────────────┬────────┬──────────┬──────────┬─────┐
+│ start      ┆ sweeps ┆ logloss  ┆ brier    ┆ len │
+│ ---        ┆ ---    ┆ ---      ┆ ---      ┆ --- │
+│ str        ┆ i64    ┆ f64      ┆ f64      ┆ u32 │
+╞════════════╪════════╪══════════╪══════════╪═════╡
+│ iso-start  ┆ 1000   ┆ 0.343159 ┆ 0.207344 ┆ 11  │
+│ iso-start  ┆ 4000   ┆ 0.343792 ┆ 0.208043 ┆ 11  │
+│ iso-start  ┆ 16000  ┆ 0.343579 ┆ 0.207952 ┆ 11  │
+│ iso-start  ┆ 64000  ┆ 0.343612 ┆ 0.20796  ┆ 11  │
+│ line-start ┆ 1000   ┆ 0.344521 ┆ 0.208799 ┆ 11  │
+│ line-start ┆ 4000   ┆ 0.342953 ┆ 0.207415 ┆ 11  │
+│ line-start ┆ 16000  ┆ 0.34356  ┆ 0.207948 ┆ 11  │
+│ line-start ┆ 64000  ┆ 0.343784 ┆ 0.208099 ┆ 11  │
+└────────────┴────────┴──────────┴──────────┴─────┘
+base-model logloss 0.26658
+base-model brier 0.16665
+affine-scaling logloss 0.26362
+affine-scaling brier 0.16731
+fb-isotonic-pools logloss 0.26297
+fb-isotonic-pools brier 0.16688
+fb-unpooled logloss 0.34264
+fb-unpooled brier 0.20751
+eir-gibbs logloss 0.26713
+eir-gibbs brier 0.16769

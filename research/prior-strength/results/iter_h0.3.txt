@@ -1,0 +1,99 @@
+/home/james/Projects/expectation-isotonic/.venv/lib64/python3.14/site-packages/torch/jit/_script.py:1485: FutureWarning: `torch.jit.script` is not supported in Python 3.14+ and may break. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+/home/james/Projects/expectation-isotonic/.venv/lib64/python3.14/site-packages/sklearn/linear_model/_logistic.py:1403: FutureWarning: 'penalty' was deprecated in version 1.8 and will be removed in 1.10. To avoid this warning, leave 'penalty' set to its default value and use 'l1_ratio' or 'C' instead. Use l1_ratio=0 instead of penalty='l2', l1_ratio=1 instead of penalty='l1', l1_ratio set to a float between 0 and 1 instead of penalty='elasticnet', and C=np.inf instead of penalty=None.
+  warnings.warn(
+kdd_el_nino-small CatBoost 669 441s
+kdd_el_nino-small ExtraTrees 405 291s
+kdd_el_nino-small LightGBM 677 483s
+kdd_el_nino-small LinearModel 525 309s
+kdd_el_nino-small NeuralNetFastAI 420 253s
+kdd_el_nino-small NeuralNetTorch 576 309s
+kdd_el_nino-small RandomForest 352 196s
+kdd_el_nino-small XGBoost 684 441s
+hazelnut-spread-contaminant-detection Mitra_GPU 506 317s
+in_vehicle_coupon_recommendation Mitra_GPU 162 92s
+shape: (77, 6)
+┌───────────────────┬─────┬──────────┬──────────┬──────────┬──────────┐
+│ init              ┆ it  ┆ logloss  ┆ brier    ┆ step_max ┆ step_rms │
+│ ---               ┆ --- ┆ ---      ┆ ---      ┆ ---      ┆ ---      │
+│ str               ┆ i64 ┆ f64      ┆ f64      ┆ f64      ┆ f64      │
+╞═══════════════════╪═════╪══════════╪══════════╪══════════╪══════════╡
+│ affine-scaling    ┆ 0   ┆ 0.267934 ┆ 0.170382 ┆ 0.0389   ┆ 0.007497 │
+│ affine-scaling    ┆ 1   ┆ 0.268147 ┆ 0.170647 ┆ 0.011883 ┆ 0.003076 │
+│ affine-scaling    ┆ 2   ┆ 0.268036 ┆ 0.170624 ┆ 0.007095 ┆ 0.001866 │
+│ affine-scaling    ┆ 3   ┆ 0.267964 ┆ 0.170585 ┆ 0.004464 ┆ 0.001204 │
+│ affine-scaling    ┆ 4   ┆ 0.26793  ┆ 0.170555 ┆ 0.002959 ┆ 0.000805 │
+│ affine-scaling    ┆ 5   ┆ 0.26792  ┆ 0.170534 ┆ 0.002028 ┆ 0.000558 │
+│ affine-scaling    ┆ 6   ┆ 0.267926 ┆ 0.170522 ┆ 0.001443 ┆ 0.000404 │
+│ affine-scaling    ┆ 7   ┆ 0.267942 ┆ 0.170516 ┆ 0.001059 ┆ 0.000304 │
+│ affine-scaling    ┆ 8   ┆ 0.267964 ┆ 0.170514 ┆ 0.000813 ┆ 0.000239 │
+│ affine-scaling    ┆ 9   ┆ 0.267989 ┆ 0.170515 ┆ 0.000642 ┆ 0.000193 │
+│ affine-scaling    ┆ 10  ┆ 0.268016 ┆ 0.170518 ┆ null     ┆ null     │
+│ beta              ┆ 0   ┆ 0.269147 ┆ 0.170871 ┆ 0.028838 ┆ 0.005831 │
+│ beta              ┆ 1   ┆ 0.269199 ┆ 0.170964 ┆ 0.008974 ┆ 0.002466 │
+│ beta              ┆ 2   ┆ 0.268998 ┆ 0.170872 ┆ 0.005536 ┆ 0.001526 │
+│ beta              ┆ 3   ┆ 0.268853 ┆ 0.170795 ┆ 0.003632 ┆ 0.001003 │
+│ beta              ┆ 4   ┆ 0.268751 ┆ 0.170738 ┆ 0.002405 ┆ 0.000675 │
+│ beta              ┆ 5   ┆ 0.268681 ┆ 0.170699 ┆ 0.001622 ┆ 0.000465 │
+│ beta              ┆ 6   ┆ 0.268632 ┆ 0.170673 ┆ 0.001116 ┆ 0.000329 │
+│ beta              ┆ 7   ┆ 0.268599 ┆ 0.170657 ┆ 0.000791 ┆ 0.000241 │
+│ beta              ┆ 8   ┆ 0.268575 ┆ 0.170646 ┆ 0.000589 ┆ 0.000181 │
+│ beta              ┆ 9   ┆ 0.268559 ┆ 0.170639 ┆ 0.000458 ┆ 0.000142 │
+│ beta              ┆ 10  ┆ 0.268547 ┆ 0.170635 ┆ null     ┆ null     │
+│ isotonic          ┆ 0   ┆ 0.291233 ┆ 0.17378  ┆ 0.087425 ┆ 0.015903 │
+│ isotonic          ┆ 1   ┆ 0.278466 ┆ 0.17183  ┆ 0.017414 ┆ 0.003815 │
+│ isotonic          ┆ 2   ┆ 0.274191 ┆ 0.171279 ┆ 0.008721 ┆ 0.002092 │
+│ isotonic          ┆ 3   ┆ 0.27231  ┆ 0.170999 ┆ 0.005257 ┆ 0.001349 │
+│ isotonic          ┆ 4   ┆ 0.271338 ┆ 0.170846 ┆ 0.003465 ┆ 0.000935 │
+│ isotonic          ┆ 5   ┆ 0.270762 ┆ 0.170757 ┆ 0.002424 ┆ 0.000683 │
+│ isotonic          ┆ 6   ┆ 0.270384 ┆ 0.170704 ┆ 0.001769 ┆ 0.00052  │
+│ isotonic          ┆ 7   ┆ 0.270113 ┆ 0.17067  ┆ 0.001379 ┆ 0.000411 │
+│ isotonic          ┆ 8   ┆ 0.269906 ┆ 0.170648 ┆ 0.001137 ┆ 0.000336 │
+│ isotonic          ┆ 9   ┆ 0.26974  ┆ 0.170632 ┆ 0.000949 ┆ 0.000282 │
+│ isotonic          ┆ 10  ┆ 0.269601 ┆ 0.170622 ┆ null     ┆ null     │
+│ laplace           ┆ 0   ┆ 0.279061 ┆ 0.173285 ┆ 0.106211 ┆ 0.017917 │
+│ laplace           ┆ 1   ┆ 0.27277  ┆ 0.171419 ┆ 0.0214   ┆ 0.003974 │
+│ laplace           ┆ 2   ┆ 0.270822 ┆ 0.170956 ┆ 0.010622 ┆ 0.002342 │
+│ laplace           ┆ 3   ┆ 0.269928 ┆ 0.170756 ┆ 0.006588 ┆ 0.001579 │
+│ laplace           ┆ 4   ┆ 0.269459 ┆ 0.170666 ┆ 0.004378 ┆ 0.001133 │
+│ laplace           ┆ 5   ┆ 0.269186 ┆ 0.170625 ┆ 0.003074 ┆ 0.000858 │
+│ laplace           ┆ 6   ┆ 0.269016 ┆ 0.170607 ┆ 0.002243 ┆ 0.000679 │
+│ laplace           ┆ 7   ┆ 0.268901 ┆ 0.1706   ┆ 0.00178  ┆ 0.000558 │
+│ laplace           ┆ 8   ┆ 0.26882  ┆ 0.170597 ┆ 0.00144  ┆ 0.000472 │
+│ laplace           ┆ 9   ┆ 0.26876  ┆ 0.170596 ┆ 0.001186 ┆ 0.000406 │
+│ laplace           ┆ 10  ┆ 0.268715 ┆ 0.170597 ┆ null     ┆ null     │
+│ platt             ┆ 0   ┆ 0.282261 ┆ 0.173881 ┆ 0.100471 ┆ 0.022189 │
+│ platt             ┆ 1   ┆ 0.279637 ┆ 0.17329  ┆ 0.029228 ┆ 0.008795 │
+│ platt             ┆ 2   ┆ 0.277377 ┆ 0.172514 ┆ 0.015667 ┆ 0.005732 │
+│ platt             ┆ 3   ┆ 0.27603  ┆ 0.171987 ┆ 0.009825 ┆ 0.003975 │
+│ platt             ┆ 4   ┆ 0.27521  ┆ 0.171649 ┆ 0.006767 ┆ 0.002876 │
+│ platt             ┆ 5   ┆ 0.274663 ┆ 0.171428 ┆ 0.004916 ┆ 0.002172 │
+│ platt             ┆ 6   ┆ 0.274258 ┆ 0.171278 ┆ 0.003721 ┆ 0.00171  │
+│ platt             ┆ 7   ┆ 0.273928 ┆ 0.171171 ┆ 0.002928 ┆ 0.001395 │
+│ platt             ┆ 8   ┆ 0.273641 ┆ 0.171091 ┆ 0.002399 ┆ 0.001172 │
+│ platt             ┆ 9   ┆ 0.273377 ┆ 0.171029 ┆ 0.002031 ┆ 0.001004 │
+│ platt             ┆ 10  ┆ 0.273129 ┆ 0.170977 ┆ null     ┆ null     │
+│ quadratic-scaling ┆ 0   ┆ 0.268231 ┆ 0.17059  ┆ 0.032277 ┆ 0.006317 │
+│ quadratic-scaling ┆ 1   ┆ 0.268359 ┆ 0.170763 ┆ 0.010541 ┆ 0.002752 │
+│ quadratic-scaling ┆ 2   ┆ 0.268232 ┆ 0.170714 ┆ 0.006304 ┆ 0.001684 │
+│ quadratic-scaling ┆ 3   ┆ 0.26815  ┆ 0.170663 ┆ 0.004077 ┆ 0.0011   │
+│ quadratic-scaling ┆ 4   ┆ 0.268105 ┆ 0.170625 ┆ 0.0027   ┆ 0.000744 │
+│ quadratic-scaling ┆ 5   ┆ 0.268084 ┆ 0.1706   ┆ 0.001852 ┆ 0.00052  │
+│ quadratic-scaling ┆ 6   ┆ 0.268078 ┆ 0.170583 ┆ 0.001318 ┆ 0.000378 │
+│ quadratic-scaling ┆ 7   ┆ 0.268083 ┆ 0.170574 ┆ 0.000973 ┆ 0.000284 │
+│ quadratic-scaling ┆ 8   ┆ 0.268094 ┆ 0.17057  ┆ 0.000745 ┆ 0.000221 │
+│ quadratic-scaling ┆ 9   ┆ 0.268109 ┆ 0.170569 ┆ 0.000594 ┆ 0.000178 │
+│ quadratic-scaling ┆ 10  ┆ 0.268125 ┆ 0.170569 ┆ null     ┆ null     │
+│ temp-scaling      ┆ 0   ┆ 0.267724 ┆ 0.170306 ┆ 0.05104  ┆ 0.010019 │
+│ temp-scaling      ┆ 1   ┆ 0.268123 ┆ 0.170655 ┆ 0.012156 ┆ 0.003155 │
+│ temp-scaling      ┆ 2   ┆ 0.268045 ┆ 0.170648 ┆ 0.007018 ┆ 0.001854 │
+│ temp-scaling      ┆ 3   ┆ 0.267978 ┆ 0.170607 ┆ 0.004473 ┆ 0.001199 │
+│ temp-scaling      ┆ 4   ┆ 0.267944 ┆ 0.170573 ┆ 0.002983 ┆ 0.000808 │
+│ temp-scaling      ┆ 5   ┆ 0.267934 ┆ 0.170549 ┆ 0.002062 ┆ 0.000565 │
+│ temp-scaling      ┆ 6   ┆ 0.267939 ┆ 0.170534 ┆ 0.001476 ┆ 0.000411 │
+│ temp-scaling      ┆ 7   ┆ 0.267953 ┆ 0.170526 ┆ 0.00109  ┆ 0.000311 │
+│ temp-scaling      ┆ 8   ┆ 0.267974 ┆ 0.170522 ┆ 0.000846 ┆ 0.000245 │
+│ temp-scaling      ┆ 9   ┆ 0.267997 ┆ 0.170522 ┆ 0.00066  ┆ 0.000198 │
+│ temp-scaling      ┆ 10  ┆ 0.268023 ┆ 0.170524 ┆ null     ┆ null     │
+└───────────────────┴─────┴──────────┴──────────┴──────────┴──────────┘
