@@ -1,0 +1,64 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[Parallel(n_jobs=6)]: Using backend LokyBackend with 6 concurrent workers.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[Parallel(n_jobs=6)]: Done   1 tasks      | elapsed:  6.5min
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[Parallel(n_jobs=6)]: Done   6 tasks      | elapsed: 14.9min
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[Parallel(n_jobs=6)]: Done  13 tasks      | elapsed: 23.6min
+[Parallel(n_jobs=6)]: Done  20 tasks      | elapsed: 25.4min
+[Parallel(n_jobs=6)]: Done  31 out of  38 | elapsed: 28.1min remaining:  6.3min
+[Parallel(n_jobs=6)]: Done  35 out of  38 | elapsed: 28.3min remaining:  2.4min
+[Parallel(n_jobs=6)]: Done  38 out of  38 | elapsed: 28.8min finished
+shape: (41, 6)
+┌───────────────────┬───────────┬──────┬─────────┬────────┬──────────┐
+│ method            ┆ bandwidth ┆ step ┆ logloss ┆ brier  ┆ datasets │
+│ ---               ┆ ---       ┆ ---  ┆ ---     ┆ ---    ┆ ---      │
+│ str               ┆ str       ┆ i64  ┆ f64     ┆ f64    ┆ u32      │
+╞═══════════════════╪═══════════╪══════╪═════════╪════════╪══════════╡
+│ fb-isotonic-pools ┆           ┆ 0    ┆ 0.2371  ┆ 0.1474 ┆ 4        │
+│ ep-laplace        ┆ anchored  ┆ 2    ┆ 0.2379  ┆ 0.1474 ┆ 4        │
+│ ep-laplace        ┆ anchored  ┆ 1    ┆ 0.2380  ┆ 0.1476 ┆ 4        │
+│ ep-laplace        ┆ anchored  ┆ 3    ┆ 0.2382  ┆ 0.1473 ┆ 4        │
+│ ep-temp-scaling   ┆ anchored  ┆ 2    ┆ 0.2383  ┆ 0.1474 ┆ 4        │
+│ ep-temp-scaling   ┆ anchored  ┆ 3    ┆ 0.2385  ┆ 0.1474 ┆ 4        │
+│ ep-laplace        ┆ 1.0       ┆ 2    ┆ 0.2385  ┆ 0.1475 ┆ 4        │
+│ ep-temp-scaling   ┆ anchored  ┆ 1    ┆ 0.2386  ┆ 0.1478 ┆ 4        │
+│ ep-laplace        ┆ anchored  ┆ 4    ┆ 0.2386  ┆ 0.1474 ┆ 4        │
+│ ep-laplace        ┆ 1.0       ┆ 1    ┆ 0.2387  ┆ 0.1476 ┆ 4        │
+│ ep-temp-scaling   ┆ anchored  ┆ 4    ┆ 0.2387  ┆ 0.1474 ┆ 4        │
+│ ep-laplace        ┆ 1.0       ┆ 3    ┆ 0.2388  ┆ 0.1476 ┆ 4        │
+│ ep-temp-scaling   ┆ 1.0       ┆ 2    ┆ 0.2388  ┆ 0.1476 ┆ 4        │
+│ ep-temp-scaling   ┆ 1.0       ┆ 1    ┆ 0.2389  ┆ 0.1478 ┆ 4        │
+│ ep-temp-scaling   ┆ anchored  ┆ 5    ┆ 0.2389  ┆ 0.1474 ┆ 4        │
+│ ep-laplace        ┆ anchored  ┆ 5    ┆ 0.2390  ┆ 0.1475 ┆ 4        │
+│ ep-temp-scaling   ┆ 1.0       ┆ 3    ┆ 0.2391  ┆ 0.1475 ┆ 4        │
+│ ep-laplace        ┆ 1.0       ┆ 4    ┆ 0.2392  ┆ 0.1475 ┆ 4        │
+│ ep-temp-scaling   ┆ 1.0       ┆ 4    ┆ 0.2395  ┆ 0.1475 ┆ 4        │
+│ ep-laplace        ┆ 1.0       ┆ 5    ┆ 0.2395  ┆ 0.1475 ┆ 4        │
+│ ep-temp-scaling   ┆ anchored  ┆ 0    ┆ 0.2395  ┆ 0.1483 ┆ 4        │
+│ ep-temp-scaling   ┆ 1.0       ┆ 0    ┆ 0.2395  ┆ 0.1483 ┆ 4        │
+│ ep-isotonic       ┆ anchored  ┆ 5    ┆ 0.2397  ┆ 0.1475 ┆ 4        │
+│ ep-temp-scaling   ┆ 1.0       ┆ 5    ┆ 0.2398  ┆ 0.1475 ┆ 4        │
+│ ep-isotonic       ┆ anchored  ┆ 4    ┆ 0.2399  ┆ 0.1475 ┆ 4        │
+│ ep-isotonic       ┆ anchored  ┆ 3    ┆ 0.2403  ┆ 0.1476 ┆ 4        │
+│ ep-isotonic       ┆ anchored  ┆ 2    ┆ 0.2412  ┆ 0.1479 ┆ 4        │
+│ ep-isotonic       ┆ 1.0       ┆ 5    ┆ 0.2421  ┆ 0.1477 ┆ 4        │
+│ ep-isotonic       ┆ 1.0       ┆ 4    ┆ 0.2421  ┆ 0.1477 ┆ 4        │
+│ ep-isotonic       ┆ 1.0       ┆ 3    ┆ 0.2423  ┆ 0.1477 ┆ 4        │
+│ ep-isotonic       ┆ 1.0       ┆ 2    ┆ 0.2429  ┆ 0.1477 ┆ 4        │
+│ ep-isotonic       ┆ anchored  ┆ 1    ┆ 0.2429  ┆ 0.1480 ┆ 4        │
+│ affine-scaling    ┆           ┆ 0    ┆ 0.2444  ┆ 0.1479 ┆ 4        │
+│ temp-scaling      ┆           ┆ 0    ┆ 0.2449  ┆ 0.1483 ┆ 4        │
+│ ep-isotonic       ┆ 1.0       ┆ 1    ┆ 0.2452  ┆ 0.1478 ┆ 4        │
+│ ep-laplace        ┆ anchored  ┆ 0    ┆ 0.2466  ┆ 0.1501 ┆ 4        │
+│ ep-laplace        ┆ 1.0       ┆ 0    ┆ 0.2466  ┆ 0.1501 ┆ 4        │
+│ base-model        ┆           ┆ 0    ┆ 0.2483  ┆ 0.1487 ┆ 4        │
+│ ep-isotonic       ┆ 1.0       ┆ 0    ┆ 0.2582  ┆ 0.1506 ┆ 4        │
+│ ep-isotonic       ┆ anchored  ┆ 0    ┆ 0.2582  ┆ 0.1506 ┆ 4        │
+│ isotonic          ┆           ┆ 0    ┆ 0.5238  ┆ 0.1506 ┆ 4        │
+└───────────────────┴───────────┴──────┴─────────┴────────┴──────────┘
+wall time 1728s

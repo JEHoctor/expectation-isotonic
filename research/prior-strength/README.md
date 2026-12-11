@@ -60,3 +60,21 @@ as posted.
 Not kept: bit-identity snapshots (`*.npz`, up to 34 MB, regenerable with `baseline.py`), text extracted from the papers
 in the untracked `Isotonic_regression.zip`, and the `git archive` copy of the #66 sources the scripts were first run
 against.
+
+## Spectral grid (branch `dev/fast-grid-forward-backward`)
+
+Prototypes behind `expectation_isotonic_dev.grid_forward_backward`. `fastgrid.py` is the last prototype, which still
+contains the window search that was abandoned (see `docs/grid-forward-backward.md` on that branch for why). Run
+these with that branch's `dev/src` and `src` on `PYTHONPATH`.
+
+| script | what it does | results |
+|---|---|---|
+| `fg_check.py`, `fg_check2.py`, `fg_tune.py` | accuracy and speed against the exact method on synthetic data | |
+| `fg_old.py` | the old 20,000-cell grid on the same problems | |
+| `fg_win.py`, `fg_diag*.py` | diagnosing why windows from a coarse pass fail | |
+| `fg_nan.py` | the overflow fixed by the per-panel reference scale | |
+| `fg_kde.py` | self-convergence with empirical priors on real experiments | |
+| `fg_real.py` | grid against exact on all 38 development experiments | `grid_vs_exact_dev.csv` |
+
+`empirical_prior_dev.csv` and `empirical_prior_dev_run.txt` are the output of
+`python -m expectation_isotonic_dev.empirical_prior_study --steps 5 --jobs 6`, run with a 0.5-logit panel floor.
