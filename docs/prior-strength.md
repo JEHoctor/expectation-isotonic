@@ -32,13 +32,21 @@ The prior and the data therefore weigh in at a ratio of 1 to m, where m = N / n 
 unique score. With continuous scores m is about 1, so the prior never washes out, however much data there is. The n
 log n part of log n! is the normalizing constant and does not depend on the shape.
 
+![Prior marginals of u_i for n = 10, 100 and 1,000](figures/prior-strength/prior_marginals.png)
+
 This accounts for the earlier results:
 
 - Pooling into B pools changes the ratio to B to N, which is why pooling works.
-- The prior is worst when the true curve in rank space is far from a straight line. With a low base rate the curve
-  sits near 0 for most ranks and then rises sharply, and the integral of log Q' punishes exactly that shape. This is
-  the kdd_el_nino case in forward-backward.md.
+- The prior is worst when the true curve in rank space is far from a straight line. When the classifier separates
+  the classes well (or the base rate is far from 1/2), the curve sits near 0 or 1 over long stretches of ranks and
+  rises sharply between them, and the integral of log Q' punishes exactly that shape. On kdd_el_nino (35% positive)
+  the curve is near 0 for the lowest 55% of ranks (figure below).
 - The Gibbs estimator does well only because it stops far from convergence.
+
+![Fitted curves against score rank on two kdd_el_nino experiments](figures/prior-strength/curves.png)
+
+The unpooled exact posterior mean (orange) bends only part of the way from the diagonal toward the data. Pooled
+forward-backward, temperature scaling and the iterated empirical prior (described below) all follow the data.
 
 ## Attempts to weaken the prior
 
@@ -98,12 +106,14 @@ Two priors that do not grow stronger with n, both unpooled, over all 38 experime
 
 | c | 1 | 3 | 10 | 30 | 100 | 300 | 1000 |
 |---|---|---|---|---|---|---|---|
-| Dirichlet increments | 0.2425 / 0.1503 | 0.2410 / 0.1496 | 0.2400 / 0.1487 | 0.2428 / 0.1484 | 0.2592 / 0.1533 | 0.2999 / 0.1734 | |
+| Dirichlet increments | 0.2425 / 0.1503 | 0.2410 / 0.1496 | 0.2400 / 0.1487 | 0.2428 / 0.1484 | 0.2592 / 0.1533 | 0.2999 / 0.1734 | 0.3831 / 0.2285 |
 | Jump | 0.2448 / 0.1512 | 0.2436 / 0.1507 | 0.2423 / 0.1501 | 0.2415 / 0.1495 | 0.2432 / 0.1491 | 0.2569 / 0.1495 | 0.2686 / 0.1495 |
 
 For comparison, fb-unpooled is 0.3301 / 0.1959 and fb-isotonic-pools 0.2371 / 0.1474. These priors remove the failure
-but do not beat pooling. The Dirichlet prior is still centered on the straight line in rank space, which is wrong for
-low base rates (see #67).
+but do not beat pooling. The Dirichlet prior is still centered on the straight line in rank space, which is wrong
+whenever the classifier separates the classes well (see #67).
+
+![Log loss against prior mass c and against data weight w](figures/prior-strength/sweeps.png)
 
 ### Monotonicity only between distant positions
 
@@ -148,10 +158,12 @@ It removes the failure but ties Laplace-smoothed isotonic. It uses the data twic
 spike in G that pulls the posterior into a nearly flat stretch, which is why small h does worst.
 
 **These 10 experiments cannot show whether a method beats no calibration.** The 1,000-score limit selects all 8
-kdd_el_nino experiments, whose test sets have 79 points (about 7 positives, so one badly predicted positive moves log
-loss by 0.03 to 0.04), and only the Mitra model from hazelnut and in_vehicle_coupon, whose scores are already nearly
-calibrated. Averaging by dataset gives each Mitra experiment the weight of all 8 kdd_el_nino ones. Over all 38
+kdd_el_nino experiments, whose test sets have 79 points (28 positive, so one confidently wrong prediction at
+probability 0.02 moves log loss by about 0.05), and only the Mitra model from hazelnut and in_vehicle_coupon, whose
+scores are already nearly calibrated. Averaging by dataset gives each Mitra experiment the weight of all 8 kdd_el_nino ones. Over all 38
 experiments no calibration is among the worst methods (0.2483). Use these tables to compare variants with each other.
+
+![Log loss relative to no calibration per dataset, all 38 experiments and the 10-experiment subset](figures/prior-strength/subset.png)
 
 #### Self-iteration and other starting curves
 
@@ -169,13 +181,53 @@ interpolated between unique scores. Log loss over the same 10 experiments, Gauss
 | quadratic-scaling | 0.2682 | 0.2684 | 0.2679 | 0.2676 | 0.2684 | 0.2681 |
 | beta | 0.2691 | 0.2692 | 0.2684 | 0.2678 | 0.2692 | 0.2685 |
 
-- It converges. With h = 1 the largest change in any position shrinks by about half each step, to under 0.001 by
-  step 9 for every start except Platt (0.002). h = 0.3 is slower.
+- It converges in probability space. With h = 1 the largest change in any position shrinks by about half each step,
+  to under 0.001 by step 9 for every start except Platt (0.002). h = 0.3 is slower. In logit space it does not settle:
+  the lowest fitted values keep falling and the spread keeps growing (see the next section).
 - All starts approach the same curve, at about 0.2676 log loss and 0.1700 Brier, so the fixed point seems not to
   depend on the start. That is level with temperature and affine scaling on these experiments, not better.
 - It improves the poor starts a lot (isotonic, Laplace, Platt) and leaves good smooth starts almost unchanged.
 - Interpolation alone matters: the same Laplace-smoothed values score 0.2791 interpolated between unique scores and
   0.2694 interpolated between pool midpoints (as in the Laplace table above).
+
+![Log loss and step size by iteration for seven starting curves](figures/prior-strength/iteration.png)
+
+#### Holding G's spread fixed
+
+A Gaussian kernel adds h^2 to the logit variance of G on every step. Two variants remove h and control the spread.
+Both use Silverman's bandwidth h = 1.06 s n^(-1/5) and shrink the kernel centers toward their mean so that G's logit
+variance equals a target s^2:
+
+- spread preserved: s is the current curve's logit SD, so G has exactly the curve's spread on every step;
+- spread anchored: s is the starting curve's logit SD on every step.
+
+Logit SD of the curve over positions (curves are clipped to [1e-4, 1 - 1e-4] at the start) and log loss, over the
+same 10 experiments:
+
+| start | variant | SD step 0 | SD step 10 | log loss step 1 | log loss step 10 | Brier step 10 |
+|---|---|---|---|---|---|---|
+| Laplace-smoothed isotonic | fixed h = 1 | 4.30 | 5.21 | 0.2694 | 0.2677 | 0.1701 |
+| | spread preserved | 4.30 | 5.01 | 0.2685 | 0.2686 | 0.1699 |
+| | spread anchored | 4.30 | 4.44 | 0.2685 | 0.2703 | 0.1702 |
+| isotonic | fixed h = 1 | 6.77 | 6.33 | 0.2757 | 0.2685 | 0.1705 |
+| | spread preserved | 6.77 | 6.04 | 0.2719 | 0.2674 | 0.1699 |
+| | spread anchored | 6.77 | 6.57 | 0.2719 | 0.2680 | 0.1701 |
+| temp-scaling | fixed h = 1 | 4.75 | 5.48 | 0.2682 | 0.2676 | 0.1702 |
+| | spread preserved | 4.75 | 5.28 | 0.2679 | 0.2680 | 0.1698 |
+| | spread anchored | 4.75 | 4.85 | 0.2679 | 0.2689 | 0.1700 |
+
+- Anchoring holds the spread: it levels off within a few steps, slightly above the start.
+- Most of the drift does not come from the kernel. Even when G has exactly the curve's spread, the spread grows about
+  three quarters as fast as with a fixed h, so the posterior step itself pushes the ends outward. A likely reason (not checked): the lowest positions,
+  with no positives, move below most of G's mass, and the next G inherits that.
+- Silverman's rule gives h between about 1.4 and 2.2 here, so it does not pick a small bandwidth.
+- Accuracy barely changes. All variants are within 0.003 log loss and 0.0007 Brier of each other at step 10, which is
+  well inside the noise of this subset.
+
+So yes, the spread can be held fixed without a tuning parameter, but it does not make the method better, and it hides
+rather than fixes the tail drift, which comes from the posterior step.
+
+![Logit spread and log loss by step for the three kernel variants](figures/prior-strength/dispersion.png)
 
 #### A piecewise-linear CDF instead of a kernel
 
@@ -193,11 +245,14 @@ It does worse than the Gaussian kernel and diverges when iterated. A flat densit
 edges, and with half the end pool below the lowest value, up to a fifth of the positions spread down toward 0: the
 lowest fitted value falls from about 2.5e-3 to 2e-5 in one step, and after six steps some curves go below 1e-10 (log
 loss 1.09 on kdd_el_nino ExtraTrees). Each step's G inherits the previous step's extremes, so the tails run away.
-Capping the tail mass stops the first jump but not the drift.
+Capping the tail mass slows the fall of the lowest value but the log loss still drifts upward.
 
 The Gaussian kernel's tails vanish faster than any power of u, which acts as a soft floor about 3h below the lowest
-fitted logit. That is hard to justify as a belief, but it is what keeps the iteration stable. So removing h only moves
-the tuning into the tails, and the tails need an explicit, justified model (see #67).
+fitted logit. That is hard to justify as a belief. It slows the drift but does not stop it: the median lowest value on
+kdd_el_nino still falls from 2.5e-3 to about 1.6e-6 in 10 steps. So removing h only moves the tuning into the tails,
+and the tails need an explicit, justified model (see #67).
+
+![Lowest fitted value by step for Gaussian and piecewise-linear priors](figures/prior-strength/tails.png)
 
 ## A Bayesian calibration process cannot ignore X
 
