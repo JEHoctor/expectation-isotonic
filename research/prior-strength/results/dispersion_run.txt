@@ -1,0 +1,53 @@
+kdd_el_nino-small CatBoost 669 207s
+kdd_el_nino-small ExtraTrees 405 115s
+kdd_el_nino-small LightGBM 677 197s
+kdd_el_nino-small LinearModel 525 143s
+kdd_el_nino-small NeuralNetFastAI 420 113s
+kdd_el_nino-small NeuralNetTorch 576 165s
+kdd_el_nino-small RandomForest 352 93s
+kdd_el_nino-small XGBoost 684 192s
+hazelnut-spread-contaminant-detection Mitra_GPU 506 131s
+in_vehicle_coupon_recommendation Mitra_GPU 162 39s
+shape: (36, 7)
+┌──────────────┬───────────┬─────┬──────────┬──────────┬──────────┬──────────┐
+│ init         ┆ variant   ┆ it  ┆ logloss  ┆ brier    ┆ sd       ┆ step_max │
+│ ---          ┆ ---       ┆ --- ┆ ---      ┆ ---      ┆ ---      ┆ ---      │
+│ str          ┆ str       ┆ i64 ┆ f64      ┆ f64      ┆ f64      ┆ f64      │
+╞══════════════╪═══════════╪═════╪══════════╪══════════╪══════════╪══════════╡
+│ isotonic     ┆ kde       ┆ 0   ┆ 0.291233 ┆ 0.17378  ┆ 6.769409 ┆ 0.114831 │
+│ isotonic     ┆ kde       ┆ 1   ┆ 0.275734 ┆ 0.17109  ┆ 6.594116 ┆ 0.010884 │
+│ isotonic     ┆ kde       ┆ 3   ┆ 0.270919 ┆ 0.170706 ┆ 6.452377 ┆ 0.002842 │
+│ isotonic     ┆ kde       ┆ 10  ┆ 0.268532 ┆ 0.170473 ┆ 6.327184 ┆ null     │
+│ isotonic     ┆ vp        ┆ 0   ┆ 0.291233 ┆ 0.17378  ┆ 6.769409 ┆ 0.131549 │
+│ isotonic     ┆ vp        ┆ 1   ┆ 0.271924 ┆ 0.170967 ┆ 6.514778 ┆ 0.010525 │
+│ isotonic     ┆ vp        ┆ 3   ┆ 0.268719 ┆ 0.170488 ┆ 6.251043 ┆ 0.00601  │
+│ isotonic     ┆ vp        ┆ 10  ┆ 0.267435 ┆ 0.169933 ┆ 6.038354 ┆ null     │
+│ isotonic     ┆ vp-anchor ┆ 0   ┆ 0.291233 ┆ 0.17378  ┆ 6.769409 ┆ 0.131549 │
+│ isotonic     ┆ vp-anchor ┆ 1   ┆ 0.271924 ┆ 0.170967 ┆ 6.514778 ┆ 0.009562 │
+│ isotonic     ┆ vp-anchor ┆ 3   ┆ 0.269059 ┆ 0.170577 ┆ 6.539401 ┆ 0.005197 │
+│ isotonic     ┆ vp-anchor ┆ 10  ┆ 0.26801  ┆ 0.170144 ┆ 6.569279 ┆ null     │
+│ laplace      ┆ kde       ┆ 0   ┆ 0.279061 ┆ 0.173285 ┆ 4.300822 ┆ 0.116836 │
+│ laplace      ┆ kde       ┆ 1   ┆ 0.269448 ┆ 0.170717 ┆ 4.420755 ┆ 0.013167 │
+│ laplace      ┆ kde       ┆ 3   ┆ 0.268307 ┆ 0.170455 ┆ 4.641623 ┆ 0.004409 │
+│ laplace      ┆ kde       ┆ 10  ┆ 0.267695 ┆ 0.170125 ┆ 5.213946 ┆ null     │
+│ laplace      ┆ vp        ┆ 0   ┆ 0.279061 ┆ 0.173285 ┆ 4.300822 ┆ 0.122427 │
+│ laplace      ┆ vp        ┆ 1   ┆ 0.268539 ┆ 0.170376 ┆ 4.350793 ┆ 0.016061 │
+│ laplace      ┆ vp        ┆ 3   ┆ 0.268844 ┆ 0.170032 ┆ 4.507366 ┆ 0.006308 │
+│ laplace      ┆ vp        ┆ 10  ┆ 0.268597 ┆ 0.169877 ┆ 5.014711 ┆ null     │
+│ laplace      ┆ vp-anchor ┆ 0   ┆ 0.279061 ┆ 0.173285 ┆ 4.300822 ┆ 0.122427 │
+│ laplace      ┆ vp-anchor ┆ 1   ┆ 0.268539 ┆ 0.170376 ┆ 4.350793 ┆ 0.015699 │
+│ laplace      ┆ vp-anchor ┆ 3   ┆ 0.269056 ┆ 0.170068 ┆ 4.414347 ┆ 0.006731 │
+│ laplace      ┆ vp-anchor ┆ 10  ┆ 0.270277 ┆ 0.170178 ┆ 4.442422 ┆ null     │
+│ temp-scaling ┆ kde       ┆ 0   ┆ 0.267724 ┆ 0.170306 ┆ 4.746455 ┆ 0.054515 │
+│ temp-scaling ┆ kde       ┆ 1   ┆ 0.268179 ┆ 0.170704 ┆ 4.844422 ┆ 0.009437 │
+│ temp-scaling ┆ kde       ┆ 3   ┆ 0.267739 ┆ 0.170384 ┆ 5.023239 ┆ 0.002601 │
+│ temp-scaling ┆ kde       ┆ 10  ┆ 0.267562 ┆ 0.170152 ┆ 5.475246 ┆ null     │
+│ temp-scaling ┆ vp        ┆ 0   ┆ 0.267724 ┆ 0.170306 ┆ 4.746455 ┆ 0.057303 │
+│ temp-scaling ┆ vp        ┆ 1   ┆ 0.267927 ┆ 0.170386 ┆ 4.784248 ┆ 0.012254 │
+│ temp-scaling ┆ vp        ┆ 3   ┆ 0.268086 ┆ 0.169968 ┆ 4.904472 ┆ 0.004021 │
+│ temp-scaling ┆ vp        ┆ 10  ┆ 0.267965 ┆ 0.1698   ┆ 5.28363  ┆ null     │
+│ temp-scaling ┆ vp-anchor ┆ 0   ┆ 0.267724 ┆ 0.170306 ┆ 4.746455 ┆ 0.057303 │
+│ temp-scaling ┆ vp-anchor ┆ 1   ┆ 0.267927 ┆ 0.170386 ┆ 4.784248 ┆ 0.01203  │
+│ temp-scaling ┆ vp-anchor ┆ 3   ┆ 0.268235 ┆ 0.170005 ┆ 4.832664 ┆ 0.004342 │
+│ temp-scaling ┆ vp-anchor ┆ 10  ┆ 0.268887 ┆ 0.169959 ┆ 4.85397  ┆ null     │
+└──────────────┴───────────┴─────┴──────────┴──────────┴──────────┴──────────┘

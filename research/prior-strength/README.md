@@ -16,6 +16,8 @@ Several scripts monkeypatch `expectation_isotonic_dev.forward_backward_calibrato
 and `dispersion.py` `exec` the top of `iter.py`, so keep `iter.py` next to them (copy it into the working directory or
 run from `scripts/` with the CSVs alongside). All runs use the CalArena development split only.
 
+Each `curves/*.npy` holds rows (unique thresholds, starting curve, curve after 10 steps, successes, failures).
+
 The unpooled grid forward-backward (`prior.py`, `isoprior.py`, `iter.py`, `pl.py`, `dispersion.py`) is inaccurate when
 positions far outnumber grid cells, so those runs are limited to the 10 experiments with at most 1,000 unique scores.
 That subset is unrepresentative; see the caveat in `docs/prior-strength.md`.
@@ -34,8 +36,8 @@ Prior-strength study (this follow-up to #66):
 | `isoprior.py` | empirical prior: logit KDE of Laplace-smoothed isotonic values, one step | `isoprior_results.csv` |
 | `iter.py` | empirical prior, self-iterated, from 7 starting curves; argument: h, steps | `iter_h1.0.csv`, `iter_h0.3.csv` |
 | `pl.py`, `pl_tail.py` | empirical prior with a piecewise-linear CDF (no bandwidth), two tail-mass rules | `pl_results.csv`, `pl_tail_results.csv` |
-| `dispersion.py` | empirical prior with variance-preserving kernels; saves final curves to `curves/` | `dispersion_results.csv` |
-| `figures.py` | the figures in `figures/` | |
+| `dispersion.py` | empirical prior with variance-preserving kernels; saves start and final curves | `dispersion_results.csv`, `curves/*.npy` |
+| `figures.py` | the figures in `figures/` (also copied to `docs/figures/prior-strength/`); arguments select figures | |
 
 `fb_results.csv` and `fb_summary.txt` are the #66 study output that the scripts above compare against.
 
