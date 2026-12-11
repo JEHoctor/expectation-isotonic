@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 import pytest
 
@@ -10,6 +12,9 @@ from expectation_isotonic_dev.calarena import (
     load_experiments_table,
     validate_against_calarena,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 pytestmark = pytest.mark.network
 
@@ -58,3 +63,19 @@ def test_validate_against_calarena_reproduces_published_base_model_and_isotonic(
 
     # EIR should have produced finite metrics for every experiment, even if it isn't the best on every row.
     assert np.all(np.isfinite(results["EIR_brier"].to_numpy()))
+
+
+def test_parallel_runs_match_serial_runs() -> None:
+    """Experiments run in worker processes give the same table, in the same order (development split only)."""
+    from probmetrics.calibrators import Calibrator, get_calibrator  # noqa: PLC0415
+
+    from expectation_isotonic_dev.calarena.evaluation import run_calibrators_on_benchmark  # noqa: PLC0415
+
+    calibrators: dict[str, Callable[[], Calibrator | None]] = {
+        "base": lambda: None,
+        "platt": lambda: get_calibrator("platt"),
+    }
+    serial = run_calibrators_on_benchmark("tabrepo-binary", calibrators, ["logloss"], split="development")
+    parallel = run_calibrators_on_benchmark("tabrepo-binary", calibrators, ["logloss"], split="development", n_jobs=2)
+
+    assert serial.equals(parallel)

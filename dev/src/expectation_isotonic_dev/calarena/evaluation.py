@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 import torch
+from joblib import Parallel, delayed
 from probmetrics.calibrators import MulticlassOneVsOneCalibrator, MulticlassOneVsRestCalibrator, SklearnCalibrator
 from probmetrics.metrics import Metrics
 from probmetrics.utils import expand_binary_probs
@@ -50,12 +51,30 @@ def _evaluate_one(calibrator: Calibrator | None, metrics: Metrics, experiment: E
     return {key: value.item() for key, value in computed.items()}
 
 
+def _run_experiment(
+    benchmark: Benchmark,
+    row: dict[str, object],
+    calibrators: dict[str, Callable[[], Calibrator | None]],
+    metric_names: list[str],
+) -> dict[str, object]:
+    """Fit and evaluate every calibrator on one experiment."""
+    metrics = Metrics.from_names(metric_names)
+    dataset, model = row["dataset"], row["model"]
+    experiment = load_experiment(benchmark, str(dataset), str(model))
+    result = {"dataset": dataset, "model": model, "cal_size": row["cal_size"], "test_size": row["test_size"]}
+    for name, factory in calibrators.items():
+        computed = _evaluate_one(factory(), metrics, experiment)
+        result.update({f"{name}_{key}": value for key, value in computed.items()})
+    return result
+
+
 def run_calibrators_on_benchmark(
     benchmark: Benchmark,
     calibrators: dict[str, Callable[[], Calibrator | None]],
     metric_names: list[str],
     *,
     split: ExperimentSplit = "all",
+    n_jobs: int = 1,
 ) -> pl.DataFrame:
     """Fit and evaluate calibrators on selected experiments in a CalArena benchmark.
 
@@ -66,28 +85,27 @@ def run_calibrators_on_benchmark(
             `run_benchmark.py` convention for its `"Base-model"` entry).
         metric_names (list[str]): Metric names understood by `probmetrics.metrics.Metrics.from_names`.
         split (ExperimentSplit): Experiments to evaluate. The default includes every experiment.
+        n_jobs (int): Experiments run in this many processes (joblib's convention: -1 for one per CPU). Factories
+            are sent to the workers with cloudpickle, so lambdas work.
 
     Returns:
         pl.DataFrame: One row per (dataset, model) experiment, with `{name}_{metric}` columns for each entry in
             `calibrators`, in the same column shape as CalArena's own `results/{benchmark}/{calibrator}.csv` files
             (so it can be directly joined against `expectation_isotonic_dev.calarena.results.fetch_published_results`).
     """
-    metrics = Metrics.from_names(metric_names)
     experiments_table = select_experiments(load_experiments_table(benchmark), benchmark, split)
-
-    rows = []
-    experiment_rows = experiments_table.iter_rows(named=True)
-    for row in tqdm(experiment_rows, total=experiments_table.height, desc=benchmark):
-        dataset, model = row["dataset"], row["model"]
-        experiment = load_experiment(benchmark, dataset, model)
-
-        result = {"dataset": dataset, "model": model, "cal_size": row["cal_size"], "test_size": row["test_size"]}
-        for name, factory in calibrators.items():
-            computed = _evaluate_one(factory(), metrics, experiment)
-            result.update({f"{name}_{key}": value for key, value in computed.items()})
-        rows.append(result)
-
-    return pl.DataFrame(rows)
+    rows = list(experiments_table.iter_rows(named=True))
+    if n_jobs == 1:
+        results = [_run_experiment(benchmark, row, calibrators, metric_names) for row in tqdm(rows, desc=benchmark)]
+    else:
+        # Largest experiments first, so the slowest ones do not start last.
+        rows.sort(key=lambda row: -int(row["cal_size"]))
+        run = delayed(_run_experiment)  # type: ignore[no-untyped-call] # joblib ships no annotations
+        pool = Parallel(n_jobs=n_jobs)  # type: ignore[no-untyped-call]
+        results = list(pool(run(benchmark, row, calibrators, metric_names) for row in rows))
+        order = {(row["dataset"], row["model"]): i for i, row in enumerate(experiments_table.iter_rows(named=True))}
+        results.sort(key=lambda result: order[result["dataset"], result["model"]])
+    return pl.DataFrame(results)
 
 
 def validate_against_calarena(benchmark: Benchmark = "cv-binary", *, split: ExperimentSplit = "all") -> pl.DataFrame:
