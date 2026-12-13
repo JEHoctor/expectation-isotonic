@@ -25,9 +25,11 @@ KS_CASES = [
 def test_draws_follow_the_truncated_beta_distribution(alpha: float, beta: float, low: float, high: float) -> None:
     """A Kolmogorov-Smirnov test on 20,000 draws does not reject the truncated Beta distribution.
 
-    This checks the software, not the method. A wrong mixture weight, component or acceptance ratio gives a p-value
-    many orders of magnitude below the 1e-6 threshold at this sample size, while a correct sampler falls below it with
-    probability 1e-6 for any seed. The fixed seed only makes the run reproducible.
+    This is a software test, not a statistical one. The Bernstein decomposition, and the rejection step for fractional
+    shapes, are exact, so a correct implementation draws from exactly the truncated Beta distribution. The test checks
+    that the code implements that method: a wrong mixture weight, component index or acceptance ratio changes the
+    distribution of the draws. How well a method approximates a statistical ideal is a question for an experiment, such
+    as expectation_isotonic_dev.bernstein_study, not for this suite. The fixed seed makes the outcome reproducible.
     """
     [state] = BernsteinSampler().build((np.array([alpha]), np.array([beta])))
     assert isinstance(state, BernsteinSamplerState)
