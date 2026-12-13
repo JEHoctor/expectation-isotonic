@@ -103,6 +103,8 @@ See [docs/preconditioning.md](docs/preconditioning.md) for the gradient-informed
 
 ## Agent attribution
 
+- Name branches for AI-initiated exploratory work with the `ai/` prefix. See [docs/branches.md](docs/branches.md)
+  for what `ai/` means and what it takes for a change to reach `main`.
 - Add a `Co-Authored-By` trailer to commits you contribute to. Codex uses
   `Co-Authored-By: OpenAI Codex <noreply@openai.com>`. Claude Code uses its model name when known, for example
   `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`.
