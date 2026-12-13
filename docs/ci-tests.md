@@ -1,6 +1,6 @@
 # CI test selection
 
-The Forgejo quality workflow runs the full offline pytest suite with coverage on changes to code, tests,
+The quality workflow, which runs on Forgejo Actions and on GitHub Actions for the GitHub mirror, runs the full offline pytest suite with coverage on changes to code, tests,
 notebooks, project configuration, or the lockfile. This gives each code change the same runtime checks as
 `just test` and lets lockfile updates exercise the project against the newly resolved dependencies.
 
