@@ -5,7 +5,7 @@
 Merging to `main` requires human review for all changes, including AI-authored changes.
 If a change affects the expectation-isotonic package then I will only merge it once I have reviewed and understood it.
 There is a dev workspace (`dev/`) which holds the project workbench: experiments, studies and tools that I may not know as thoroughly.
-The standard of review is lower in the dev workspace.
+The standard of review is lower in the dev workspace, in that I might merge code I do not understand fully.
 Code can be promoted from `dev/` to `src/` once it meets the library's standard.
 
 The commit history records who wrote what, with a `Co-Authored-By` trailer on every commit an AI agent contributed to.
