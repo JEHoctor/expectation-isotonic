@@ -100,14 +100,14 @@ downstream `entr`/`log` calls turn a 1-ULP overshoot into NaN; don't remove them
 
 ## Project site
 
-`site/` is a Quarto website, published to https://jehoctor.github.io/expectation-isotonic/ by
+`website/` is a Quarto website, published to https://jehoctor.github.io/expectation-isotonic/ by
 `.github/workflows/pages.yml` when `main` reaches GitHub. CI installs Quarto with the official setup action, at the
 version pinned by `quarto-cli==` in the `site` dependency group. Preview locally with
-`uv run --group site quarto preview site`; the group is not installed by default.
+`uv run --group site quarto preview website`; the group is not installed by default.
 
-AI-written reports go in `site/reports/` as copies pinned to the commit they describe, not as links to a branch.
+AI-written reports go in `website/reports/` as copies pinned to the commit they describe, not as links to a branch.
 Their front matter needs `provenance: ai`, `agent`, `source-branch` and `source-commit` (the full SHA). The filter
-`site/_filters/provenance.lua` adds the label at the top of the page from those fields, and fails the build if a report
+`website/_filters/provenance.lua` adds the label at the top of the page from those fields, and fails the build if a report
 lacks them.
 
 ## Roadmap
