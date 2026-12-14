@@ -2,18 +2,20 @@
 
 ## What goes on `main`
 
-A change merges to `main` after I have reviewed it and understand it. Who or what wrote the code does not decide this;
-the commit history records that, with a `Co-Authored-By` trailer on every commit an AI agent contributed to.
+Merging to `main` requires human review for all changes, including AI-authored changes.
+If a change affects the expectation-isotonic package then I will only merge it once I have reviewed and understood it.
+There is a dev workspace (`dev/`) which holds the project workbench: experiments, studies and tools that I may not know as thoroughly.
+The standard of review is lower in the dev workspace.
+Code can be promoted from `dev/` to `src/` once it meets the library's standard.
 
-`main` also builds the published library, so the library workspace (`src/`, `tests/`) has to stay at the quality of a
-released package. The dev workspace (`dev/`) holds the workbench: experiments, studies and tools that I may not know as
-thoroughly. Code can be promoted from `dev/` to `src/` once it meets the library's standard.
+The commit history records who wrote what, with a `Co-Authored-By` trailer on every commit an AI agent contributed to.
 
 ## Branch names
 
 Most branches are named for the kind of change they carry: `dev/`, `feat/`, `fix/`, `refactor/`, `docs/`, `research/`.
 
-Branches named `ai/` hold forward-scouting work that an AI agent started, to explore an open question in the project.
+Branches named `ai/` hold exploratory work that I asked an AI agent to complete autonomously.
+This is especially applicable to research work that builds on code or ideas I did not yet understand at the time the research was initiated.
 An `ai/` branch may still merge to `main` after review; the prefix says how the work began, not whether it is accepted.
 
-Branch names from before this convention are left as they are.
+Branch names from before this convention (before 2026-12-13) are left as they are.
