@@ -24,9 +24,11 @@ website:
         href: https://pypi.org/project/expectation-isotonic/
         aria-label: Package on PyPI
 
-# Labels every page with `provenance: ai` and checks that it is pinned to a commit.
+# provenance.lua labels every page with `provenance: ai` and checks that it is pinned to a commit. readme.lua copies
+# README sections into the home page.
 filters:
   - _filters/provenance.lua
+  - _filters/readme.lua
 
 format:
   html:
