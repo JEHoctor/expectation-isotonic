@@ -1,6 +1,8 @@
 project:
   type: website
   output-dir: _site
+  # Copies the notebooks shown under Notes; they are rendered from their saved outputs, not executed.
+  pre-render: _copy-notebooks.ts
 
 website:
   title: "Expectation Isotonic Regression"
@@ -10,6 +12,8 @@ website:
     left:
       - href: index.qmd
         text: Home
+      - href: notes/index.qmd
+        text: Notes
       - href: reports/index.qmd
         text: AI reports
     right:

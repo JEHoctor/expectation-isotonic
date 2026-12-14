@@ -1,0 +1,11 @@
+---
+title: "Notes"
+toc: false
+listing:
+  contents: "*.ipynb"
+  type: table
+  fields: [title]
+  sort: title
+---
+
+Notebooks from the project's `notebooks/` folder, shown with their saved outputs.
