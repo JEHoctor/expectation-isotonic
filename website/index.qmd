@@ -5,14 +5,11 @@ toc: false
 
 Post-hoc calibration technique for binary classification.
 
+- [Notebooks](notebooks/index.qmd): notebooks from the project, such as how the CalArena development split was chosen.
+- [AI reports](reports/index.qmd): reports written by AI agents exploring open questions in the project, each labeled
+  as such.
 - [Source code](https://github.com/JEHoctor/expectation-isotonic)
 - [Package on PyPI](https://pypi.org/project/expectation-isotonic/)
 
 ::: {.readme sections="Introduction|Documentation"}
 :::
-
-## More on this site
-
-- [Notes](notes/index.qmd): notebooks from the project, such as how the CalArena development split was chosen.
-- [AI reports](reports/index.qmd): reports written by AI agents exploring open questions in the project, each labeled
-  as such.

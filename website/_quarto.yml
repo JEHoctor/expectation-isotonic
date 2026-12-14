@@ -1,7 +1,7 @@
 project:
   type: website
   output-dir: _site
-  # Copies the notebooks shown under Notes; they are rendered from their saved outputs, not executed.
+  # Copies the notebooks shown under Notebooks; they are rendered from their saved outputs, not executed.
   pre-render: _copy-notebooks.ts
 
 website:
@@ -12,8 +12,8 @@ website:
     left:
       - href: index.qmd
         text: Home
-      - href: notes/index.qmd
-        text: Notes
+      - href: notebooks/index.qmd
+        text: Notebooks
       - href: reports/index.qmd
         text: AI reports
     right:

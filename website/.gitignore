@@ -2,4 +2,4 @@
 **/*.quarto_ipynb
 
 # Copied from ../notebooks by _copy-notebooks.ts
-/notes/*.ipynb
+/notebooks/*.ipynb
