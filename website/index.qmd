@@ -5,8 +5,11 @@ toc: false
 
 Post-hoc calibration technique for binary classification.
 
-- [Source code and README](https://github.com/JEHoctor/expectation-isotonic)
+- [Source code](https://github.com/JEHoctor/expectation-isotonic)
 - [Package on PyPI](https://pypi.org/project/expectation-isotonic/)
+
+::: {.readme sections="Introduction|Documentation"}
+:::
 
 ## More on this site
 
