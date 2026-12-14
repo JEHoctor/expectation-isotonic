@@ -1,6 +1,6 @@
 [project]
 name = "expectation-isotonic"
-version = "0.1.0a1"
+version = "0.1.0a2"
 description = "Data efficient post-hoc calibration"
 readme = "README.md"
 license = "MIT"
