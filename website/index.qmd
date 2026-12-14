@@ -3,7 +3,9 @@ title: "Expectation Isotonic Regression"
 toc: false
 listing:
   id: reports
-  contents: reports/*.qmd
+  contents:
+    - reports/*.qmd
+    - "!reports/index.qmd"
   type: table
   fields: [title, description]
   sort: title
