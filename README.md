@@ -38,9 +38,9 @@ Note that isotonic regression is not *strictly* monotonic, and thus does not enj
 This is because isotonic regression can introduce ties in calibrated confidence when the underlying model places two items in the same bin/pool.
 
 The project is divided into a core software package, and a dev workspace for experimental code.
-The primary package largely consists of a Gibbs sampler designed to estimate the posterior mean using Markov Chain Monte Carlo (MCMC).
+The primary package largely consists of a Gibbs sampler designed to estimate the posterior mean using Markov chain Monte Carlo (MCMC).
 
-Constructing an appropriate prior is ostensibly the most important unsolved challenge facing the EIR approach.
+Constructing an appropriate prior is arguably the most important unsolved challenge facing the EIR approach.
 Numerical experiments, theory, and exact solutions on small samples demonstrate that the prior currently used is unsuitable because it has strong bias towards a linear ramp.
 This is why the description calls EIR a *hybrid* Bayesian model.
 It is not possible to construct a useful stationary isotonic random process for calibration, which would otherwise be a desirable way to think about Bayesian post-hoc calibration.
