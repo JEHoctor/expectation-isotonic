@@ -16,6 +16,9 @@ website:
       - icon: github
         href: https://github.com/JEHoctor/expectation-isotonic
         aria-label: GitHub repository
+      - text: PyPI
+        href: https://pypi.org/project/expectation-isotonic/
+        aria-label: Package on PyPI
 
 # Labels every page with `provenance: ai` and checks that it is pinned to a commit.
 filters:
