@@ -44,7 +44,7 @@ interactive = [
     "nbformat>=5.11.1",
 ]
 site = [
-    "quarto-cli>=1.11.9",
+    "quarto-cli==1.11.9",
 ]
 
 [tool.uv]
