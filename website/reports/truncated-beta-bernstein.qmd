@@ -4,11 +4,12 @@ description: "An exact, CDF-free sampler for the Gibbs conditionals, and why it 
 provenance: ai
 agent: "Claude Code (Claude Opus 5.5)"
 source-branch: ai/truncated-beta-bernstein
-source-commit: b48d8ad4801b7516a544cbb7df95b9bb745468ec
+source-commit: 4ca38fdb089f23927cacc95374171c3a18a43f9e
 ---
 
 AI forward-scouting work (Claude Code). It began as scratch prototypes in
-[`truncbeta_scratch/` on a branch of my scipy fork](https://github.com/JEHoctor/scipy/tree/claude/truncated-beta-sampling-2kpb1r/truncbeta_scratch).
+[`truncbeta_scratch/`](https://github.com/JEHoctor/scipy/tree/claude/truncated-beta-sampling-2kpb1r/truncbeta_scratch),
+on a branch of JEHoctor/scipy, a personal fork of SciPy.
 
 ## Question
 
@@ -34,7 +35,7 @@ forward-backward method.
 ## Results
 
 All 38 experiments of the CalArena binary development split (352 to 8,449 positions):
-[`bernstein_study_dev.csv`](https://github.com/JEHoctor/expectation-isotonic/blob/b48d8ad4801b7516a544cbb7df95b9bb745468ec/research/truncated-beta-bernstein/bernstein_study_dev.csv).
+[`bernstein_study_dev.csv`](https://github.com/JEHoctor/expectation-isotonic/blob/4ca38fdb089f23927cacc95374171c3a18a43f9e/research/truncated-beta-bernstein/bernstein_study_dev.csv).
 
 | Sampler | Median RMSE to the exact means | Largest error | Total fit time |
 | --- | --- | --- | --- |
