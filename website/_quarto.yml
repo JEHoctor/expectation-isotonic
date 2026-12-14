@@ -16,6 +16,8 @@ website:
         text: Notebooks
       - href: reports/index.qmd
         text: AI reports
+      - href: references.qmd
+        text: References
     right:
       - icon: github
         href: https://github.com/JEHoctor/expectation-isotonic

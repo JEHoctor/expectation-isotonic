@@ -8,6 +8,7 @@ Post-hoc calibration technique for binary classification.
 - [Notebooks](notebooks/index.qmd): notebooks from the project, such as how the CalArena development split was chosen.
 - [AI reports](reports/index.qmd): reports written by AI agents exploring open questions in the project, each labeled
   as such.
+- [References](references.qmd): papers collected while researching the project.
 - [Source code](https://github.com/JEHoctor/expectation-isotonic)
 - [Package on PyPI](https://pypi.org/project/expectation-isotonic/)
 
