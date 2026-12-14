@@ -1,7 +1,8 @@
 # Bernstein mixture sampler for truncated Beta draws
 
 AI forward-scouting work (Claude Code). It began as scratch prototypes in
-[`truncbeta_scratch/` on a branch of my scipy fork](https://github.com/JEHoctor/scipy/tree/claude/truncated-beta-sampling-2kpb1r/truncbeta_scratch).
+[`truncbeta_scratch/`](https://github.com/JEHoctor/scipy/tree/claude/truncated-beta-sampling-2kpb1r/truncbeta_scratch),
+on a branch of JEHoctor/scipy, a personal fork of SciPy.
 
 ## Question
 
