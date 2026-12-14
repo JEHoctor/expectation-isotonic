@@ -1,0 +1,22 @@
+---
+title: "Expectation Isotonic Regression"
+toc: false
+listing:
+  id: reports
+  contents: reports/*.qmd
+  type: table
+  fields: [title, description]
+  sort: title
+---
+
+Post-hoc calibration technique for binary classification.
+
+- [Source code and README](https://github.com/JEHoctor/expectation-isotonic)
+- [Package on PyPI](https://pypi.org/project/expectation-isotonic/)
+
+## AI reports
+
+These reports were written by AI agents exploring open questions in the project, and each one is labeled as such.
+
+::: {#reports}
+:::

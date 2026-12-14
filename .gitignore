@@ -166,8 +166,7 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
-/site
+# mkdocs documentation (not used; site/ holds the Quarto website)
 
 # mypy
 .mypy_cache/
@@ -218,3 +217,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Quarto site build output
+site/_site/
+site/.quarto/
