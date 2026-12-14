@@ -43,6 +43,11 @@ publishing through the `pypi` environment. Bump the version in `pyproject.toml` 
 Tests that need the network carry `pytestmark = pytest.mark.network` and are excluded by default via `addopts`.
 See [CI test selection](docs/ci-tests.md) for which checks run on each change.
 
+No statistical tests in pytest. Tests check properties of the code, such as which shapes reach which positions; they do
+not measure statistical properties of a method, such as how closely a sampler's draws match its target distribution.
+Put those comparisons in scripts in the dev workspace. A test may use a seeded random draw to check a property of the
+code when a failure can only mean a bug; say so in a comment next to the test.
+
 The dev package exposes a CLI: `uv run --no-sync eir-benchmark --benchmark cv-binary --out results.csv` runs the estimator
 against a CalArena benchmark.
 

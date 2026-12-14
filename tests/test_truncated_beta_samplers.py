@@ -40,6 +40,15 @@ def test_draws_stay_within_the_closed_interval(
 @pytest.mark.parametrize("method", STRATEGIES)
 def test_each_position_uses_the_shapes_of_its_own_group(method: TruncatedBetaSamplerMethod) -> None:
     """With very concentrated shapes, every draw lands next to its own position's mean."""
+    # This test does not break the rule against statistical tests in pytest, stated in CLAUDE.md under Commands. The
+    # rule is about what kind of property a test checks. This test uses a seeded statistical trick to check a
+    # property of the code: that each group's shapes reach that group's positions. It does not test a statistical
+    # property of a sampler, such as how poorly its draws match the target distribution.
+    # It relies on probability, but it checks the software rather than studying the sampler statistically. A strategy
+    # that mixed up groups or positions would put draws at the wrong mean, at least 0.15 away. The standard deviation of
+    # every position is at most 2.5e-4, so atol=0.005 is 20 standard deviations, and the chance of any of the 20 draws
+    # missing is about 1e-87. Any correct strategy added to STRATEGIES passes with any seed. The fixed seed only makes
+    # the run reproducible.
     groups = [
         (np.array([1e6, 3e6, 2e6]), np.array([3e6, 1e6, 2e6])),
         (np.array([1e6, 4e6]), np.array([9e6, 1e6])),
