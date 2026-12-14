@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Quarto site build output
+website/_site/
+website/.quarto/

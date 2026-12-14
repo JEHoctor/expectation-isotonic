@@ -43,6 +43,9 @@ interactive = [
     "ipywidgets>=8.1.8",
     "nbformat>=5.11.1",
 ]
+site = [
+    "quarto-cli==1.11.9",
+]
 
 [tool.uv]
 default-groups = ["dev", "interactive"]

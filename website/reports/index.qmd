@@ -1,0 +1,14 @@
+---
+title: "AI reports"
+toc: false
+listing:
+  contents: "*.qmd"
+  type: table
+  fields: [title, description, source-branch]
+  field-display-names:
+    source-branch: "Branch"
+  sort: title
+---
+
+AI agents wrote these reports while exploring open questions in the project. Each is pinned to the commit it
+describes, and carries a label at the top.
