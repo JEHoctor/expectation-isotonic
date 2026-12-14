@@ -105,8 +105,9 @@ downstream `entr`/`log` calls turn a 1-ULP overshoot into NaN; don't remove them
 version pinned by `quarto-cli==` in the `site` dependency group. Preview locally with
 `uv run --group site quarto preview website`; the group is not installed by default.
 
-Notes are notebooks from `notebooks/`, listed in `website/_copy-notebooks.ts`, which copies them into `website/notes/`
-before each render. They are rendered from their saved outputs, not executed, so save a notebook with its outputs.
+The Notebooks section shows notebooks from `notebooks/`, listed in `website/_copy-notebooks.ts`, which copies them into
+`website/notebooks/` before each render. They are rendered from their saved outputs, not executed, so save a notebook
+with its outputs.
 
 AI-written reports go in `website/reports/` as copies pinned to the commit they describe, not as links to a branch.
 Their front matter needs `provenance: ai`, `agent`, `source-branch` and `source-commit` (the full SHA). The filter
