@@ -140,3 +140,5 @@ Papers collected while researching the project, grouped by topic and sorted by y
   [doi:10.1145/3589505](https://doi.org/10.1145/3589505).
 - Gundersen, A., & Cornish, N. J. (2025). Escaping Neal's funnel: A multi-stage sampling method for hierarchical models.
   [arXiv:2510.12917](https://arxiv.org/abs/2510.12917).
+- Lee, K., Park, Y., & Park, S. (2026). Reflective Hamiltonian Monte Carlo: Mixing analysis and application to
+  sampling on Stiefel manifold. *ICML 2026*. [OpenReview](https://openreview.net/forum?id=0QjwbySLcU).
