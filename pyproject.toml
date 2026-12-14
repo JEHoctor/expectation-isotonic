@@ -23,6 +23,7 @@ dependencies = [
 ]
 
 [project.urls]
+Homepage = "https://jehoctor.github.io/expectation-isotonic/"
 Repository = "https://github.com/JEHoctor/expectation-isotonic"
 
 [dependency-groups]
