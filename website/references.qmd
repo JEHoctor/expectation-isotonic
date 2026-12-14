@@ -7,14 +7,15 @@ Papers collected while researching the project, grouped by topic and sorted by y
 ## Calibration methods and benchmarks
 
 - Murphy, A. H. (1973). A new vector partition of the probability score. *Journal of Applied Meteorology*, 12(4),
-  595–600.
+  595–600. [doi:10.1175/1520-0450(1973)012\<0595:ANVPOT\>2.0.CO;2](https://doi.org/10.1175/1520-0450(1973)012%3C0595:ANVPOT%3E2.0.CO;2).
 - Zadrozny, B., & Elkan, C. (2002). Transforming classifier scores into accurate multiclass probability estimates.
   *KDD 2002*.
 - Niculescu-Mizil, A., & Caruana, R. (2005). Predicting good probabilities with supervised learning. *ICML 2005*.
 - Brümmer, N., & du Preez, J. (2013). The PAV algorithm optimizes binary proper scoring rules.
   [arXiv:1304.2331](https://arxiv.org/abs/1304.2331).
 - Naeini, M. P., & Cooper, G. F. (2016). Binary classifier calibration using an ensemble of near isotonic regression
-  models. *ICDM 2016*. [arXiv:1511.05191](https://arxiv.org/abs/1511.05191).
+  models. *2016 IEEE 16th International Conference on Data Mining (ICDM)*, 360–369.
+  [doi:10.1109/ICDM.2016.0047](https://doi.org/10.1109/ICDM.2016.0047). [arXiv:1511.05191](https://arxiv.org/abs/1511.05191).
 - Kull, M., Silva Filho, T., & Flach, P. (2017). Beta calibration: a well-founded and easily implemented improvement on
   logistic calibration for binary classifiers. *AISTATS 2017*.
 - Kull, M., Silva Filho, T. M., & Flach, P. (2017). Beyond sigmoids: How to obtain well-calibrated probabilities from
@@ -50,7 +51,7 @@ Papers collected while researching the project, grouped by topic and sorted by y
 - Soloff, J. A., Guntuboyina, A., & Pitman, J. (2018). Distribution-free properties of isotonic regression.
   [arXiv:1812.04249](https://arxiv.org/abs/1812.04249).
 - Han, Q., Wang, T., Chatterjee, S., & Samworth, R. J. (2019). Isotonic regression in general dimensions. *Annals of
-  Statistics*.
+  Statistics*, 47(5), 2440–2471. [doi:10.1214/18-AOS1753](https://doi.org/10.1214/18-AOS1753).
 - Zhang, C., Everink, J. M., & Jørgensen, J. S. (2025). Fast Gaussian processes under monotonicity constraints.
   [arXiv:2507.06677](https://arxiv.org/abs/2507.06677).
 
@@ -89,10 +90,11 @@ Papers collected while researching the project, grouped by topic and sorted by y
 ## MCMC convergence and output analysis
 
 - Gelman, A., & Rubin, D. B. (1992). Inference from iterative simulation using multiple sequences. *Statistical
-  Science*, 7(4), 457–472.
+  Science*, 7(4), 457–472. [doi:10.1214/ss/1177011136](https://doi.org/10.1214/ss/1177011136).
 - Meyn, S., & Tweedie, R. (1993). *Markov Chains and Stochastic Stability*. Springer.
-- Brooks, S. P., & Roberts, G. O. (1998). Assessing convergence of Markov chain Monte Carlo algorithms. *Statistics
-  and Computing*, 8, 319–335.
+- Brooks, S. P., & Roberts, G. O. (1998). Convergence assessment techniques for Markov chain Monte Carlo. *Statistics
+  and Computing*, 8(4), 319–335. [doi:10.1023/A:1008820505350](https://doi.org/10.1023/A:1008820505350). Preprint
+  (1997): Assessing convergence of Markov chain Monte Carlo algorithms.
 - Jones, G. L., Haran, M., Caffo, B. S., & Neath, R. (2006). Fixed-width output analysis for Markov chain Monte Carlo.
   [arXiv:math/0601446](https://arxiv.org/abs/math/0601446).
 - Craiu, R. V., & Meng, X.-L. (2011). Perfection within reach: Exact MCMC sampling. In *Handbook of Markov Chain Monte
@@ -109,6 +111,7 @@ Papers collected while researching the project, grouped by topic and sorted by y
   [arXiv:1812.09384](https://arxiv.org/abs/1812.09384).
 - Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C. (2021). Rank-normalization, folding, and
   localization: An improved R-hat for assessing convergence of MCMC. *Bayesian Analysis*, 16(2), 667–718.
+  [doi:10.1214/20-BA1221](https://doi.org/10.1214/20-BA1221).
 - Srikant, R. (2024). Rates of convergence in the central limit theorem for Markov chains, with an application to TD
   learning. [arXiv:2401.15719](https://arxiv.org/abs/2401.15719).
 - Qu, Y., Blanchet, J., & Glynn, P. (2024). Deep learning for computing convergence rates of Markov chains.
