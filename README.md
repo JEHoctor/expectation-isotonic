@@ -51,10 +51,10 @@ Broadly speaking, I intend to use conventional isotonic regression to make this 
 
 ## Documentation
 
-- [Tuning with GridSearchCV](docs/grid-search.md) covers scoring and convergence.
-- [Preconditioning](docs/preconditioning.md) describes the gradient-informed preconditioning design.
-- [CI test policy](docs/ci-tests.md) explains when tests run in CI.
-- [Branches](docs/branches.md) explains branch names and what it takes to reach `main`.
+- [Tuning with GridSearchCV](https://github.com/JEHoctor/expectation-isotonic/blob/main/docs/grid-search.md) covers scoring and convergence.
+- [Preconditioning](https://github.com/JEHoctor/expectation-isotonic/blob/main/docs/preconditioning.md) describes the gradient-informed preconditioning design.
+- [CI test policy](https://github.com/JEHoctor/expectation-isotonic/blob/main/docs/ci-tests.md) explains when tests run in CI.
+- [Branches](https://github.com/JEHoctor/expectation-isotonic/blob/main/docs/branches.md) explains branch names and what it takes to reach `main`.
 
 ## Dev dependencies
 
