@@ -7,19 +7,19 @@ Papers collected while researching the project, grouped by topic and sorted by y
 ## Calibration methods and benchmarks
 
 - Murphy, A. H. (1973). A new vector partition of the probability score. *Journal of Applied Meteorology*, 12(4),
-  595–600. [doi:10.1175/1520-0450(1973)012\<0595:ANVPOT\>2.0.CO;2](https://doi.org/10.1175/1520-0450(1973)012%3C0595:ANVPOT%3E2.0.CO;2).
+  595--600. [doi:10.1175/1520-0450(1973)012\<0595:ANVPOT\>2.0.CO;2](https://doi.org/10.1175/1520-0450(1973)012%3C0595:ANVPOT%3E2.0.CO;2).
 - Zadrozny, B., & Elkan, C. (2002). Transforming classifier scores into accurate multiclass probability estimates.
   *KDD 2002*.
 - Niculescu-Mizil, A., & Caruana, R. (2005). Predicting good probabilities with supervised learning. *ICML 2005*.
 - Brümmer, N., & du Preez, J. (2013). The PAV algorithm optimizes binary proper scoring rules.
   [arXiv:1304.2331](https://arxiv.org/abs/1304.2331).
 - Naeini, M. P., & Cooper, G. F. (2016). Binary classifier calibration using an ensemble of near isotonic regression
-  models. *2016 IEEE 16th International Conference on Data Mining (ICDM)*, 360–369.
+  models. *2016 IEEE 16th International Conference on Data Mining (ICDM)*, 360--369.
   [doi:10.1109/ICDM.2016.0047](https://doi.org/10.1109/ICDM.2016.0047). [arXiv:1511.05191](https://arxiv.org/abs/1511.05191).
 - Kull, M., Silva Filho, T., & Flach, P. (2017). Beta calibration: a well-founded and easily implemented improvement on
   logistic calibration for binary classifiers. *AISTATS 2017*.
 - Kull, M., Silva Filho, T. M., & Flach, P. (2017). Beyond sigmoids: How to obtain well-calibrated probabilities from
-  binary classifiers with beta calibration. *Electronic Journal of Statistics*, 11(2), 5052–5080.
+  binary classifiers with beta calibration. *Electronic Journal of Statistics*, 11(2), 5052--5080.
   [doi:10.1214/17-EJS1338SI](https://doi.org/10.1214/17-EJS1338SI).
 - Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q. (2017). On calibration of modern neural networks. *ICML 2017*.
   [arXiv:1706.04599](https://arxiv.org/abs/1706.04599).
@@ -38,12 +38,12 @@ Papers collected while researching the project, grouped by topic and sorted by y
 ## Isotonic regression and the monotone cone
 
 - Ayer, M., Brunk, H. D., Ewing, G. M., Reid, W. T., & Silverman, E. (1955). An empirical distribution function for
-  sampling with incomplete information. *Annals of Mathematical Statistics*, 26(4), 641–647.
+  sampling with incomplete information. *Annals of Mathematical Statistics*, 26(4), 641--647.
   [doi:10.1214/aoms/1177728423](https://doi.org/10.1214/aoms/1177728423).
 - Németh, A. B., & Németh, S. Z. (2012). Isotonicity of the projection onto the monotone cone.
   [arXiv:1201.4677](https://arxiv.org/abs/1201.4677).
 - Chatterjee, S., Guntuboyina, A., & Sen, B. (2015). On risk bounds in isotonic and other shape restricted regression
-  problems. *Annals of Statistics*, 43(4), 1774–1800. [doi:10.1214/15-AOS1324](https://doi.org/10.1214/15-AOS1324).
+  problems. *Annals of Statistics*, 43(4), 1774--1800. [doi:10.1214/15-AOS1324](https://doi.org/10.1214/15-AOS1324).
 - Németh, A. B., & Németh, S. Z. (2015). Isotonic regression and isotonic projection.
   [arXiv:1503.08458](https://arxiv.org/abs/1503.08458).
 - Oron, A. P., & Flournoy, N. (2017). Centered isotonic regression: Point and interval estimation for dose-response
@@ -51,17 +51,17 @@ Papers collected while researching the project, grouped by topic and sorted by y
 - Soloff, J. A., Guntuboyina, A., & Pitman, J. (2018). Distribution-free properties of isotonic regression.
   [arXiv:1812.04249](https://arxiv.org/abs/1812.04249).
 - Han, Q., Wang, T., Chatterjee, S., & Samworth, R. J. (2019). Isotonic regression in general dimensions. *Annals of
-  Statistics*, 47(5), 2440–2471. [doi:10.1214/18-AOS1753](https://doi.org/10.1214/18-AOS1753).
+  Statistics*, 47(5), 2440--2471. [doi:10.1214/18-AOS1753](https://doi.org/10.1214/18-AOS1753).
 - Zhang, C., Everink, J. M., & Jørgensen, J. S. (2025). Fast Gaussian processes under monotonicity constraints.
   [arXiv:2507.06677](https://arxiv.org/abs/2507.06677).
 
-## Venn–Abers predictors and conformal prediction
+## Venn--Abers predictors and conformal prediction
 
 - Vovk, V., Shafer, G., & Nouretdinov, I. (2003). Self-calibrating probability forecasting. *NeurIPS 2003*.
 - Vovk, V., Gammerman, A., & Shafer, G. (2005). *Algorithmic Learning in a Random World*. Springer.
-- Vovk, V., & Petej, I. (2014). Venn–Abers predictors. *UAI 2014*. [arXiv:1211.0025](https://arxiv.org/abs/1211.0025).
-- Manokhin, V. (2017). Multi-class probabilistic classification using inductive and cross Venn–Abers predictors.
-  *COPA 2017*, PMLR 60, 1–13.
+- Vovk, V., & Petej, I. (2014). Venn--Abers predictors. *UAI 2014*. [arXiv:1211.0025](https://arxiv.org/abs/1211.0025).
+- Manokhin, V. (2017). Multi-class probabilistic classification using inductive and cross Venn--Abers predictors.
+  *COPA 2017*, PMLR 60, 1--13.
 - Snell, J., Swersky, K., & Zemel, R. (2017). Prototypical networks for few-shot learning. *NeurIPS 2017*.
 - Stanton, S., Maddox, W., & Wilson, A. G. (2023). Bayesian optimization with conformal prediction sets.
   [arXiv:2210.12496](https://arxiv.org/abs/2210.12496).
@@ -75,14 +75,14 @@ Papers collected while researching the project, grouped by topic and sorted by y
 ## Bayesian ROC analysis and posterior approximation
 
 - Erkanli, A. (1994). Laplace approximations for posterior expectations when the mode occurs at the boundary of the
-  parameter space. *Journal of the American Statistical Association*, 89(425), 250–258.
+  parameter space. *Journal of the American Statistical Association*, 89(425), 250--258.
   [doi:10.1080/01621459.1994.10476466](https://doi.org/10.1080/01621459.1994.10476466).
 - Erkanli, A. (1997). Boundary-mode approximations for posterior expectations. *Journal of Statistical Planning and
-  Inference*, 58, 217–239.
+  Inference*, 58, 217--239.
 - Erkanli, A., Sung, M., Costello, E. J., & Angold, A. (2006). Bayesian semi-parametric ROC analysis. *Statistics in
-  Medicine*, 25, 3905–3928. [doi:10.1002/sim.2496](https://doi.org/10.1002/sim.2496).
+  Medicine*, 25, 3905--3928. [doi:10.1002/sim.2496](https://doi.org/10.1002/sim.2496).
 - van den Boom, W., Reeves, G., & Dunson, D. B. (2021). Approximating posteriors with high-dimensional nuisance
-  parameters via integrated rotated Gaussian approximation. *Biometrika*, 108, 269–282. Correction: *Biometrika*
+  parameters via integrated rotated Gaussian approximation. *Biometrika*, 108, 269--282. Correction: *Biometrika*
   (2022), 109(1), 275.
 - Al-Labadi, L., Evans, M., & Liang, Q. (2022). ROC analyses based on measuring evidence using the relative belief
   ratio. *Entropy*, 24, 1710. [doi:10.3390/e24121710](https://doi.org/10.3390/e24121710).
@@ -90,10 +90,10 @@ Papers collected while researching the project, grouped by topic and sorted by y
 ## MCMC convergence and output analysis
 
 - Gelman, A., & Rubin, D. B. (1992). Inference from iterative simulation using multiple sequences. *Statistical
-  Science*, 7(4), 457–472. [doi:10.1214/ss/1177011136](https://doi.org/10.1214/ss/1177011136).
+  Science*, 7(4), 457--472. [doi:10.1214/ss/1177011136](https://doi.org/10.1214/ss/1177011136).
 - Meyn, S., & Tweedie, R. (1993). *Markov Chains and Stochastic Stability*. Springer.
 - Brooks, S. P., & Roberts, G. O. (1998). Convergence assessment techniques for Markov chain Monte Carlo. *Statistics
-  and Computing*, 8(4), 319–335. [doi:10.1023/A:1008820505350](https://doi.org/10.1023/A:1008820505350). Preprint
+  and Computing*, 8(4), 319--335. [doi:10.1023/A:1008820505350](https://doi.org/10.1023/A:1008820505350). Preprint
   (1997): Assessing convergence of Markov chain Monte Carlo algorithms.
 - Jones, G. L., Haran, M., Caffo, B. S., & Neath, R. (2006). Fixed-width output analysis for Markov chain Monte Carlo.
   [arXiv:math/0601446](https://arxiv.org/abs/math/0601446).
@@ -110,7 +110,7 @@ Papers collected while researching the project, grouped by topic and sorted by y
 - Vats, D., & Knudson, C. (2018). Revisiting the Gelman-Rubin diagnostic.
   [arXiv:1812.09384](https://arxiv.org/abs/1812.09384).
 - Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C. (2021). Rank-normalization, folding, and
-  localization: An improved R-hat for assessing convergence of MCMC. *Bayesian Analysis*, 16(2), 667–718.
+  localization: An improved R-hat for assessing convergence of MCMC. *Bayesian Analysis*, 16(2), 667--718.
   [doi:10.1214/20-BA1221](https://doi.org/10.1214/20-BA1221).
 - Srikant, R. (2024). Rates of convergence in the central limit theorem for Markov chains, with an application to TD
   learning. [arXiv:2401.15719](https://arxiv.org/abs/2401.15719).
@@ -128,7 +128,7 @@ Papers collected while researching the project, grouped by topic and sorted by y
 - Betancourt, M., & Girolami, M. (2013). Hamiltonian Monte Carlo for hierarchical models.
   [arXiv:1312.0906](https://arxiv.org/abs/1312.0906).
 - Hoffman, M. D., & Gelman, A. (2014). The No-U-Turn Sampler: Adaptively setting path lengths in Hamiltonian Monte
-  Carlo. *Journal of Machine Learning Research*, 15, 1593–1623.
+  Carlo. *Journal of Machine Learning Research*, 15, 1593--1623.
 - Afshar, H. M., & Domke, J. (2015). Reflection, refraction, and Hamiltonian Monte Carlo. *NeurIPS 2015*.
 - Betancourt, M. (2017). A conceptual introduction to Hamiltonian Monte Carlo.
   [arXiv:1701.02434](https://arxiv.org/abs/1701.02434).
@@ -137,7 +137,7 @@ Papers collected while researching the project, grouped by topic and sorted by y
 - Mak, C., Zaiser, F., & Ong, L. (2021). Nonparametric Hamiltonian Monte Carlo. *ICML 2021*.
   [arXiv:2106.10238](https://arxiv.org/abs/2106.10238).
 - Chevallier, A., Pion, S., & Cazals, F. (2022). Improved polytope volume calculations based on Hamiltonian Monte Carlo
-  with boundary reflections and sweet arithmetics. *Journal of Computational Geometry*, 13(1), 52–88.
+  with boundary reflections and sweet arithmetics. *Journal of Computational Geometry*, 13(1), 52--88.
 - Chalkis, A., Fisikopoulos, V., Papachristou, M., & Tsigaridas, E. (2023). Truncated log-concave sampling for convex
   bodies with reflective Hamiltonian Monte Carlo. *ACM Transactions on Mathematical Software*, 49(2), Article 16.
   [doi:10.1145/3589505](https://doi.org/10.1145/3589505).
