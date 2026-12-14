@@ -1,8 +1,17 @@
 [project]
 name = "expectation-isotonic"
-version = "0.1.0"
+version = "0.1.0a1"
 description = "Data efficient post-hoc calibration"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 authors = [
     { name = "James Hoctor", email = "JEHoctor@protonmail.com" }
 ]
@@ -12,6 +21,9 @@ dependencies = [
     "scikit-learn>=1.9.0",
     "scipy>=1.18.0",
 ]
+
+[project.urls]
+Repository = "https://github.com/JEHoctor/expectation-isotonic"
 
 [dependency-groups]
 dev = [
